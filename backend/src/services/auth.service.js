@@ -155,11 +155,11 @@ class AuthService {
    * Request password reset token
    */
   async forgotPassword(email) {
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
-    if (!user) {
-      // Return success even if not found to prevent user enumeration
-      return { message: 'If an account exists with this email, a password reset link has been dispatched.' };
-    }
+    // Same response whether or not the account exists, to prevent user enumeration
+    const response = { message: 'If an account exists with this email, a password reset link has been dispatched.' };
+
+    const user = await User.findOne({ email: String(email || '').toLowerCase().trim() });
+    if (!user) return response;
 
     const resetToken = crypto.randomBytes(32).toString('hex');
     user.resetPasswordToken = crypto.createHash('sha256').update(resetToken).digest('hex');
@@ -167,10 +167,13 @@ class AuthService {
 
     await user.save({ validateBeforeSave: false });
 
-    return {
-      message: 'Password reset instructions generated successfully.',
-      resetToken // In production, this would be sent via Email service
-    };
+    // The token must only ever reach the account owner. Until an email service
+    // is wired up, it is logged on the server in development and never returned.
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`[auth] Password reset token for ${user.email}: ${resetToken}`);
+    }
+
+    return response;
   }
 
   /**
