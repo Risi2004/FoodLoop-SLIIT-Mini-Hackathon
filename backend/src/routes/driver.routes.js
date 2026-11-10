@@ -21,7 +21,18 @@ router.patch(
   controller.updateMyDriver
 );
 
-router.get("/:id", validation.validateDriverId, controller.getDriver);
-router.patch("/:id", validation.validateUpdateDriver, controller.updateDriver);
+router.get(
+  "/:id",
+  authenticate,
+  validation.validateDriverId,
+  controller.getDriver
+);
+router.patch(
+  "/:id",
+  authenticate,
+  authorize(USER_ROLES.ADMIN),
+  validation.validateUpdateDriver,
+  controller.updateDriver
+);
 
 module.exports = router;
