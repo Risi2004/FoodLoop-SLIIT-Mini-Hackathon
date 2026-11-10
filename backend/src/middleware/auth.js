@@ -1,4 +1,4 @@
-const jwt = require('jsonwebtoken');
+const tokenService = require('../services/token.service');
 const User = require('../models/User');
 
 module.exports = async (req, res, next) => {
@@ -8,7 +8,7 @@ module.exports = async (req, res, next) => {
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = tokenService.verifyToken(token);
     req.user = decoded; // { id, role }
     // Verify user still exists
     const user = await User.findById(req.user.id).select('-password');
