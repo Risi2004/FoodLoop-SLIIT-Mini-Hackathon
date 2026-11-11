@@ -5,10 +5,10 @@ const {
   ensureDonorForUser,
   ensureReceiverForUser,
 } = require('../services/roleProfile.service');
+const Donor = require('../models/Donor');
 const {
   normalizeExpiryDate,
-  ensurePickupForDonation,
-  attachClaimToPickup,
+  createPickupForClaim,
 } = require('../services/donationBridge.service');
 
 async function loadAuthUser(req) {
@@ -17,7 +17,7 @@ async function loadAuthUser(req) {
   return User.findById(id);
 }
 
-// Create a new donation (donor only) + mirror to driver Pickup board
+// Create a new donation (donor only). Drivers see it once a receiver claims it.
 exports.createDonation = async (req, res) => {
   const { foodName, totalQuantity, description, pickupAddress, expiryDate, unit } = req.body;
 
@@ -38,13 +38,7 @@ exports.createDonation = async (req, res) => {
     });
     await donation.save();
 
-    const pickup = await ensurePickupForDonation({ donation, donor });
-
-    res.status(201).json({
-      ...donation.toObject(),
-      pickupId: pickup?._id || null,
-      trackingId: pickup?.trackingId || null,
-    });
+    res.status(201).json(donation.toObject());
   } catch (err) {
     console.error(err);
     const status = err.statusCode || 500;
@@ -75,12 +69,12 @@ exports.getActiveDonations = async (req, res) => {
   }
 };
 
-// Claim a donation (receiver only) + attach receiver onto linked Pickup
+// Claim a donation (receiver only) + create the delivery Pickup for this claim
 exports.claimDonation = async (req, res) => {
-  const { quantity } = req.body;
+  const quantity = Number(req.body?.quantity);
   const donationId = req.params.id;
 
-  if (!quantity || quantity <= 0) {
+  if (!Number.isFinite(quantity) || quantity <= 0) {
     return res.status(400).json({ error: 'Invalid quantity' });
   }
 
@@ -104,22 +98,34 @@ exports.claimDonation = async (req, res) => {
       });
     }
 
-    const claim = new DonationClaim({
-      donationId: donationId,
-      receiverId: receiver._id,
-      claimedQuantity: quantity,
-      status: 'pending'
-    });
-    await claim.save();
+    let claim;
+    let pickup;
+    try {
+      claim = await DonationClaim.create({
+        donationId: donationId,
+        receiverId: receiver._id,
+        claimedQuantity: quantity,
+        status: 'pending'
+      });
 
-    if (updatedDonation.remainingQuantity === 0) {
-      await Donation.findByIdAndUpdate(donationId, { status: 'fulfilled' });
+      const donor = await Donor.findById(updatedDonation.donorId);
+      pickup = await createPickupForClaim({
+        donation: updatedDonation,
+        claim,
+        donor,
+        receiver,
+      });
+    } catch (err) {
+      // Give the quantity back so a failed claim does not lose stock
+      if (claim) await DonationClaim.deleteOne({ _id: claim._id });
+      await Donation.findByIdAndUpdate(donationId, { $inc: { remainingQuantity: quantity } });
+      throw err;
     }
 
-    const pickup = await attachClaimToPickup({
-      donation: updatedDonation,
-      receiver,
-    });
+    if (updatedDonation.remainingQuantity === 0) {
+      updatedDonation.status = 'fulfilled';
+      await updatedDonation.save();
+    }
 
     res.json({
       donation: updatedDonation,

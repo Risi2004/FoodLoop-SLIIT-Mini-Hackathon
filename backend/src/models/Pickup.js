@@ -59,6 +59,13 @@ const pickupSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
+    // The receiver claim this delivery fulfils (one pickup per claim)
+    claimId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "DonationClaim",
+      default: null,
+      index: true,
+    },
     etaMinutes: { type: Number, default: 15 },
     journey: { type: [journeyStepSchema], default: [] },
   },
