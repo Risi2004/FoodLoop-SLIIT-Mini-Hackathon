@@ -177,7 +177,13 @@ async function completePickup(pickupId, driverId) {
 
   const nowLabel = new Date().toLocaleString();
   const mealsSaved = Math.max(1, Math.round((pickup.weightKg || 1) * 2));
-  const traveledKm = Number((pickup.distanceKm || 0).toFixed(1));
+  // distanceKm holds the *remaining* distance while in transit, so the trip
+  // length is measured from pickup point to drop-off instead.
+  const tripKm =
+    haversineKm(pickup.pickupLocation, pickup.dropoffLocation) ??
+    pickup.distanceKm ??
+    0;
+  const traveledKm = Number(tripKm.toFixed(1));
 
   if (pickup.dropoffLocation?.lat != null) {
     pickup.driverLocation = {
@@ -187,7 +193,7 @@ async function completePickup(pickupId, driverId) {
   }
 
   pickup.status = "completed";
-  pickup.distanceKm = 0;
+  pickup.distanceKm = traveledKm;
   pickup.etaMinutes = 0;
   pickup.journey = (pickup.journey || []).map((step, index, arr) => {
     const isLast = index === arr.length - 1;
