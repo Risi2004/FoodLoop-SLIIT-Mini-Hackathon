@@ -1,5 +1,17 @@
 import './PickupCard.css'
 
+function formatTimeLeft(minutes) {
+  if (minutes < 60) return `${minutes}m`
+  if (minutes < 60 * 24) {
+    const hours = Math.floor(minutes / 60)
+    const rest = minutes % 60
+    return rest ? `${hours}h ${rest}m` : `${hours}h`
+  }
+  const days = Math.floor(minutes / (60 * 24))
+  const hours = Math.floor((minutes % (60 * 24)) / 60)
+  return hours ? `${days}d ${hours}h` : `${days}d`
+}
+
 export default function PickupCard({ pickup, onConfirm, confirming = false }) {
   const {
     donorName,
@@ -28,7 +40,7 @@ export default function PickupCard({ pickup, onConfirm, confirming = false }) {
               d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 10.6V7h-2v7h6v-2Z"
             />
           </svg>
-          Expires in {expiresInMinutes}m
+          Expires in {formatTimeLeft(expiresInMinutes)}
         </p>
       )}
 

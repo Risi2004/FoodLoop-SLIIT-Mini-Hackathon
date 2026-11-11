@@ -53,9 +53,13 @@ function buildConfirmJourney(driverName) {
 async function getAvailablePickups() {
   // A donation-backed pickup is only a real job once a receiver has claimed it.
   // Pickups with no donation (seed/demo data) are always shown.
+  const now = new Date();
   const pickups = await Pickup.find({
     status: "available",
-    $or: [{ claimId: { $ne: null } }, { donationId: null }],
+    $and: [
+      { $or: [{ claimId: { $ne: null } }, { donationId: null }] },
+      { $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] },
+    ],
   })
     .sort({ expiresAt: 1, createdAt: -1 })
     .lean();
@@ -97,6 +101,9 @@ async function confirmPickup(pickupId, driverId) {
   const current = await Pickup.findOne({ _id: pickupId, status: "available" });
   if (!current) {
     throw new ApiError(409, "Pickup is not available");
+  }
+  if (current.expiresAt && current.expiresAt <= new Date()) {
+    throw new ApiError(409, "Pickup has expired");
   }
 
   const startLocation =
