@@ -18,6 +18,8 @@ const allowedOrigins = [
   'http://localhost:5173',
   'http://localhost:3000',
   'http://localhost:5174',
+  // Production frontend, so the live site works even if CORS_ORIGIN is unset
+  'https://food-loop-sliit-mini-hackathon.vercel.app',
   ...(process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map(o => o.trim()).filter(Boolean) : [])
 ];
 // CORS_ORIGIN=* is an explicit opt-in to allow every origin
