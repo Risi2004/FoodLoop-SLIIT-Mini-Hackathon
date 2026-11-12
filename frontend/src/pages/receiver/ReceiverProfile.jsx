@@ -17,6 +17,7 @@ export function mergeReceiverProfile(user) {
   return {
     name:
       profile?.organizationName ||
+      profile?.receiverName ||
       profile?.name ||
       profile?.fullName ||
       profile?.email?.split('@')[0] ||
