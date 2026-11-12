@@ -18,12 +18,6 @@ export default function Header({ role = 'DRIVER' }) {
 
   async function handleLogout() {
     await authService.logout()
-    try {
-      localStorage.removeItem('token')
-      localStorage.removeItem('user')
-    } catch {
-      /* ignore */
-    }
     navigate('/login', { replace: true })
   }
 

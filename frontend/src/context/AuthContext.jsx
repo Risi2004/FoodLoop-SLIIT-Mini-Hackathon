@@ -1,42 +1,37 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
+import authService, { AUTH_CHANGE_EVENT } from '../services/auth.service';
 
 const AuthContext = createContext();
 
-export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+function readSessionUser() {
+  return authService.isAuthenticated() ? authService.getUser() : null;
+}
 
+export const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(readSessionUser);
+
+  // authService owns the stored session; follow it so a login, logout or
+  // profile save anywhere in the app is reflected here immediately.
   useEffect(() => {
-    const token = localStorage.getItem('foodloop_token') || localStorage.getItem('token');
-    const userData = localStorage.getItem('foodloop_user') || localStorage.getItem('user');
-    if (token && userData) {
-      try {
-        setUser(JSON.parse(userData));
-      } catch {
-        setUser(null);
-      }
-    }
-    setLoading(false);
+    const sync = () => setUser(readSessionUser());
+    window.addEventListener(AUTH_CHANGE_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(AUTH_CHANGE_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
   }, []);
 
   const login = (token, userData) => {
-    localStorage.setItem('foodloop_token', token);
-    localStorage.setItem('foodloop_user', JSON.stringify(userData));
-    localStorage.setItem('token', token);
-    localStorage.setItem('user', JSON.stringify(userData));
-    setUser(userData);
+    authService.setAuth({ token, user: userData });
   };
 
   const logout = () => {
-    localStorage.removeItem('foodloop_token');
-    localStorage.removeItem('foodloop_user');
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    setUser(null);
+    authService.clearAuth();
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, logout, loading: false }}>
       {children}
     </AuthContext.Provider>
   );
