@@ -10,6 +10,7 @@ const {
   normalizeExpiryDate,
   createPickupForClaim,
 } = require('../services/donationBridge.service');
+const { geocodeAddress } = require('../services/geocode.service');
 
 async function loadAuthUser(req) {
   if (req.user?._id && req.user.email) return req.user;
@@ -42,6 +43,10 @@ exports.createDonation = async (req, res) => {
     const user = await loadAuthUser(req);
     const donor = await ensureDonorForUser(user);
 
+    // Resolved up front so a later claim does not wait on the geocoder.
+    // null (address not found / geocoder down) is fine: it is retried at claim time.
+    const location = await geocodeAddress(pickupAddress);
+
     const donation = new Donation({
       donorId: donor._id,
       foodName,
@@ -49,6 +54,7 @@ exports.createDonation = async (req, res) => {
       remainingQuantity: totalQuantity,
       description,
       pickupAddress,
+      ...(location ? { location } : {}),
       expiryDate: normalizedExpiry,
       unit
     });
