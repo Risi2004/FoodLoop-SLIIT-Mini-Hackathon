@@ -19,12 +19,28 @@ async function loadAuthUser(req) {
 
 // Create a new donation (donor only). Drivers see it once a receiver claims it.
 exports.createDonation = async (req, res) => {
-  const { foodName, totalQuantity, description, pickupAddress, expiryDate, unit } = req.body;
+  const { description, expiryDate, unit } = req.body || {};
+  const foodName = String(req.body?.foodName || '').trim();
+  const pickupAddress = String(req.body?.pickupAddress || '').trim();
+  const totalQuantity = Number(req.body?.totalQuantity);
+  const normalizedExpiry = normalizeExpiryDate(expiryDate);
+
+  if (!foodName) {
+    return res.status(400).json({ error: 'Food name is required' });
+  }
+  if (!pickupAddress) {
+    return res.status(400).json({ error: 'Pickup address is required' });
+  }
+  if (!Number.isFinite(totalQuantity) || totalQuantity <= 0) {
+    return res.status(400).json({ error: 'Quantity must be greater than zero' });
+  }
+  if (normalizedExpiry < new Date()) {
+    return res.status(400).json({ error: 'Expiry date cannot be in the past' });
+  }
 
   try {
     const user = await loadAuthUser(req);
     const donor = await ensureDonorForUser(user);
-    const normalizedExpiry = normalizeExpiryDate(expiryDate);
 
     const donation = new Donation({
       donorId: donor._id,
