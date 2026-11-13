@@ -46,12 +46,23 @@
   z-index: 1;
 }
 
+/* Scan target + badge, sitting beside the glass card */
+.hero-scan {
+  position: relative;
+  flex: 0 0 280px;
+  height: 180px;
+  margin-bottom: 56px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
 /* Floating AI Verified Badge */
 .hero-verified-badge {
-  position: absolute;
-  top: 25%;
-  right: 24%;
+  position: relative;
   z-index: 10;
+  margin-bottom: -48px;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -114,10 +125,7 @@
 /* Scanner Frame on image */
 .hero-scanner-frame {
   position: absolute;
-  top: 22%;
-  right: 21%;
-  width: 280px;
-  height: 180px;
+  inset: 0;
   pointer-events: none;
   z-index: 5;
 }
@@ -147,9 +155,14 @@
   position: relative;
   z-index: 10;
   width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 40px;
 }
 
 .hero-glass-card {
+  flex: 0 1 640px;
   max-width: 640px;
   padding: 36px 40px;
   border-radius: var(--radius-xl);
@@ -261,12 +274,14 @@
   50% { transform: translateY(-8px); }
 }
 
-@media (max-width: 900px) {
-  .hero-verified-badge,
-  .hero-scanner-frame {
+/* Not enough width for the card and the scan effect side by side */
+@media (max-width: 1100px) {
+  .hero-scan {
     display: none;
   }
-  
+}
+
+@media (max-width: 900px) {
   .hero-glass-card {
     padding: 28px 24px;
   }
