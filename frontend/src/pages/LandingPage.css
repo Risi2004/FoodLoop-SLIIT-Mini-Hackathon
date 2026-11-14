@@ -11,3 +11,16 @@
   flex: 1;
   width: 100%;
 }
+
+/* Keep section headings clear of the fixed navbar when jumping to an anchor */
+.landing-main section {
+  scroll-margin-top: 64px;
+}
+
+/* The shared footer is narrower than this page's .container; line them up here */
+.landing-page .fl-footer__inner {
+  width: 100%;
+  max-width: var(--container-max);
+  padding-left: 24px;
+  padding-right: 24px;
+}

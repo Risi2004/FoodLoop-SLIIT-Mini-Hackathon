@@ -8,6 +8,31 @@ const LEGAL_LINKS = [
   { to: '/terms', label: 'Terms & Conditions' },
 ]
 
+const SOCIAL_LINKS = [
+  {
+    label: 'WhatsApp',
+    icon: <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />,
+  },
+  {
+    label: 'Facebook',
+    icon: <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />,
+  },
+  {
+    label: 'Instagram',
+    icon: (
+      <>
+        <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+        <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+      </>
+    ),
+  },
+  {
+    label: 'X',
+    icon: <path d="M4 4l16 16M20 4L4 20" />,
+  },
+]
+
 export default function Footer({ role = null }) {
   const quickLinks = role
     ? getRoleConfig(role).footerLinks
@@ -28,18 +53,23 @@ export default function Footer({ role = null }) {
           <div className="fl-footer__social">
             <span>follow us</span>
             <div className="fl-footer__social-icons" aria-label="Social links">
-              <a href="#" aria-label="WhatsApp">
-                W
-              </a>
-              <a href="#" aria-label="Facebook">
-                f
-              </a>
-              <a href="#" aria-label="Instagram">
-                Ig
-              </a>
-              <a href="#" aria-label="X">
-                X
-              </a>
+              {SOCIAL_LINKS.map(({ label, icon }) => (
+                <a key={label} href="#" aria-label={label}>
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    {icon}
+                  </svg>
+                </a>
+              ))}
             </div>
           </div>
         </div>
