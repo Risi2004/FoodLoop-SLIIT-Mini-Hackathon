@@ -40,6 +40,9 @@ const driverIcon = L.divIcon({
   iconAnchor: [18, 18],
 })
 
+// A single point (or two points at the same place) would otherwise zoom right in
+const MAX_FIT_ZOOM = 15
+
 function FitBounds({ points, routePositions, followPoint, followOnly }) {
   const map = useMap()
 
@@ -53,7 +56,7 @@ function FitBounds({ points, routePositions, followPoint, followOnly }) {
       routePositions?.length ? routePositions : points.map((p) => [p.lat, p.lng])
     ).filter(Boolean)
     if (!coords.length) return
-    map.fitBounds(coords, { padding: [36, 36] })
+    map.fitBounds(coords, { padding: [36, 36], maxZoom: MAX_FIT_ZOOM })
   }, [map, points, routePositions, followPoint, followOnly])
 
   return null
@@ -211,7 +214,7 @@ function InitialFitDone({ onDone, points, routePositions }) {
       routePositions?.length ? routePositions : points.map((p) => [p.lat, p.lng])
     ).filter(Boolean)
     if (coords.length) {
-      map.fitBounds(coords, { padding: [36, 36] })
+      map.fitBounds(coords, { padding: [36, 36], maxZoom: MAX_FIT_ZOOM })
     }
     const timer = setTimeout(onDone, 400)
     return () => clearTimeout(timer)

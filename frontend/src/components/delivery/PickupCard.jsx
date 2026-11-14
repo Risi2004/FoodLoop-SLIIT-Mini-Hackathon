@@ -25,7 +25,7 @@ export default function PickupCard({ pickup, onConfirm, confirming = false }) {
     <article className="pickup-card">
       <div className="pickup-card__top">
         <h3 className="pickup-card__title">{donorName}</h3>
-        <span className="pickup-card__distance">{distanceKm}km away</span>
+        <span className="pickup-card__distance">{distanceKm} km trip</span>
       </div>
 
       <p className="pickup-card__meta">

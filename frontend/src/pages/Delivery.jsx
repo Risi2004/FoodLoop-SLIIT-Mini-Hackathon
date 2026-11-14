@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { confirmPickup, getAvailablePickups } from '../api/pickups'
+import { getMyDriver } from '../api/drivers'
 import PickupCard from '../components/delivery/PickupCard'
 import DeliveryMap from '../components/delivery/DeliveryMap'
 import './Delivery.css'
@@ -31,6 +32,8 @@ export default function Delivery() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [confirmingId, setConfirmingId] = useState(null)
+  const [driverArea, setDriverArea] = useState('')
+  const [driverLocation, setDriverLocation] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -53,6 +56,37 @@ export default function Delivery() {
     }
 
     loadPickups()
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // The driver's own position for the map: profile address as a label, and the
+  // browser's location for the marker when the driver allows it.
+  useEffect(() => {
+    let active = true
+
+    getMyDriver()
+      .then((driver) => {
+        if (active) setDriverArea(driver?.address || '')
+      })
+      .catch(() => {
+        /* the map still works without the label */
+      })
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          if (!active) return
+          setDriverLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude })
+        },
+        () => {
+          /* permission denied or unavailable: no driver marker */
+        },
+        { enableHighAccuracy: true, maximumAge: 60000, timeout: 8000 }
+      )
+    }
+
     return () => {
       active = false
     }
@@ -122,11 +156,8 @@ export default function Delivery() {
 
         <DeliveryMap
           pickup={selected}
-          currentLocation={
-            selected
-              ? `${selected.locationLabel || 'Gampaha'}, Sri Lanka`
-              : 'Gampaha, Sri Lanka'
-          }
+          driverLocation={driverLocation}
+          driverArea={driverArea}
         />
       </div>
     </div>
