@@ -20,7 +20,11 @@ export default function RoleContact({
   }
 
   function handleSubmit(event) {
-    event.preventDefault()
+        event.preventDefault()
+    // No backend inbox yet: hand the message to the visitor's email app.
+    const subject = `[FoodLoop] ${contact.subject}`
+    const body = `${contact.message}\n\nFrom: ${contact.name} <${contact.email}>`
+    window.location.href = `mailto:foodloop@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
     setContact(INITIAL)
     setSent(true)
     window.setTimeout(() => setSent(false), 2500)
@@ -91,9 +95,9 @@ export default function RoleContact({
           </label>
 
           {sent && (
-            <p className="role-contact__toast">Message sent — we&apos;ll reply soon.</p>
+            <p className="role-contact__toast">Your email app should open with the message ready to send.</p>
           )}
-          <button type="submit">Send Message</button>
+          <button type="submit">Send via Email</button>
         </form>
       </div>
     </section>
