@@ -14,30 +14,7 @@ export default function HeroSection() {
         />
         <div className="hero-overlay"></div>
 
-        {/* Floating AI Verification Badge */}
-        <div className="hero-verified-badge glass-panel-dark animate-float">
-          <div className="verified-badge-icon">
-            <CheckCircle2 className="check-icon" size={22} />
-          </div>
-          <div className="verified-badge-text">
-            <div className="verified-title-row">
-              <span className="verified-title">FRESHNESS VERIFIED</span>
-              <span className="live-dot"></span>
-            </div>
-            <span className="verified-subtitle">Listing ready for collection</span>
-          </div>
-        </div>
-
-        {/* Floating Scan Target Effect */}
-        <div className="hero-scanner-frame">
-          <div className="scan-corner tl"></div>
-          <div className="scan-corner tr"></div>
-          <div className="scan-corner bl"></div>
-          <div className="scan-corner br"></div>
-          <div className="scan-bar"></div>
-        </div>
-
-        {/* Bottom Hero Glass Card */}
+        {/* Bottom row: glass card on the left, scan effect on the right */}
         <div className="hero-content-container container">
           <div className="hero-glass-card glass-panel-dark">
             <div className="card-badge">
@@ -58,6 +35,30 @@ export default function HeroSection() {
               <a href="#how-it-works" className="hero-secondary-btn">
                 <span>See How It Works</span>
               </a>
+            </div>
+          </div>
+
+          {/* Scan target + AI verification badge. Laid out in the same row as
+              the card so the two can never overlap at any window size. */}
+          <div className="hero-scan" aria-hidden="true">
+            <div className="hero-scanner-frame">
+              <div className="scan-corner tl"></div>
+              <div className="scan-corner tr"></div>
+              <div className="scan-corner bl"></div>
+              <div className="scan-corner br"></div>
+              <div className="scan-bar"></div>
+            </div>
+            <div className="hero-verified-badge glass-panel-dark animate-float">
+              <div className="verified-badge-icon">
+                <CheckCircle2 className="check-icon" size={22} />
+              </div>
+              <div className="verified-badge-text">
+                <div className="verified-title-row">
+                  <span className="verified-title">FRESHNESS VERIFIED</span>
+                  <span className="live-dot"></span>
+                </div>
+                <span className="verified-subtitle">Listing ready for collection</span>
+              </div>
             </div>
           </div>
         </div>

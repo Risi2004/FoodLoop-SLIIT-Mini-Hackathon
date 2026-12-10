@@ -4,17 +4,35 @@ import { ArrowRight, Menu, X } from 'lucide-react'
 import Logo from '../Logo'
 import './Navbar.css'
 
+// Landing page sections, in page order
+const SECTION_IDS = ['home', 'about', 'how-it-works', 'contact']
+
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const location = useLocation()
   const isHome = location.pathname === '/'
 
+  const [activeSection, setActiveSection] = useState('home')
+
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 30)
-    window.addEventListener('scroll', handleScroll)
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 30)
+
+      // Highlight the link for the section currently under the navbar
+      let current = 'home'
+      for (const id of SECTION_IDS) {
+        const section = document.getElementById(id)
+        if (section && section.getBoundingClientRect().top <= 140) current = id
+      }
+      setActiveSection(current)
+    }
+    handleScroll()
+    window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
+  }, [location.pathname])
+
+  const linkClass = (id) => `nav-link${activeSection === id ? ' active' : ''}`
 
   return (
     <header className={`navbar-header ${isScrolled ? 'scrolled' : ''}`}>
@@ -26,10 +44,10 @@ export default function Navbar() {
         <nav className="navbar-links">
           {isHome ? (
             <>
-              <a href="#home" className="nav-link active">Home</a>
-              <a href="#about" className="nav-link">About us</a>
-              <a href="#how-it-works" className="nav-link">How It Works</a>
-              <a href="#contact" className="nav-link">Contact us</a>
+              <a href="#home" className={linkClass('home')}>Home</a>
+              <a href="#about" className={linkClass('about')}>About us</a>
+              <a href="#how-it-works" className={linkClass('how-it-works')}>How It Works</a>
+              <a href="#contact" className={linkClass('contact')}>Contact us</a>
             </>
           ) : (
             <>

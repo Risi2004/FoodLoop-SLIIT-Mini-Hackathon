@@ -1,40 +1,32 @@
 import { apiRequest } from './client'
-import { resolveDriverId } from './drivers'
+
+// The backend identifies the driver from the auth token, so no driver id is sent.
 
 export function getAvailablePickups() {
   return apiRequest('/api/pickups/available')
 }
 
-export async function confirmPickup(pickupId) {
-  const driverId = await resolveDriverId()
-
+export function confirmPickup(pickupId) {
   return apiRequest(`/api/pickups/${pickupId}/confirm`, {
     method: 'POST',
-    body: JSON.stringify({ driverId }),
   })
 }
 
-export async function updateDriverLocation(pickupId, { lat, lng }) {
-  const driverId = await resolveDriverId()
-
+export function updateDriverLocation(pickupId, { lat, lng }) {
   return apiRequest(`/api/pickups/${pickupId}/location`, {
     method: 'PATCH',
-    body: JSON.stringify({ driverId, lat, lng }),
+    body: JSON.stringify({ lat, lng }),
   })
 }
 
-export async function completePickup(pickupId) {
-  const driverId = await resolveDriverId()
-
+export function completePickup(pickupId) {
   return apiRequest(`/api/pickups/${pickupId}/complete`, {
     method: 'POST',
-    body: JSON.stringify({ driverId }),
   })
 }
 
-export async function getMyPickups() {
-  const driverId = await resolveDriverId()
-  return apiRequest(`/api/pickups/my/${driverId}`)
+export function getMyPickups() {
+  return apiRequest('/api/pickups/my')
 }
 
 export function getTracking(trackingId) {

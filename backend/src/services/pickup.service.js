@@ -1,9 +1,26 @@
 const Pickup = require("../models/Pickup");
 const Driver = require("../models/Driver");
-const Donation = require("../models/Donation");
-const Donor = require("../models/Donor");
+const DonationClaim = require("../models/DonationClaim");
 const ApiError = require("../utils/ApiError");
-const { ensurePickupForDonation } = require("./donationBridge.service");
+const { haversineKm } = require("../utils/geo");
+
+const OPEN_CLAIM_STATUSES = ["pending", "approved", "picked_up"];
+
+/**
+ * Keep the receiver's claim in step with its delivery.
+ * Pickups created before claims were linked have no claimId; for those,
+ * a completed delivery closes every open claim on the donation.
+ */
+async function syncClaimStatus(pickup, status) {
+  if (pickup.claimId) {
+    await DonationClaim.updateOne({ _id: pickup.claimId }, { status });
+  } else if (pickup.donationId && status === "delivered") {
+    await DonationClaim.updateMany(
+      { donationId: pickup.donationId, status: { $in: OPEN_CLAIM_STATUSES } },
+      { status }
+    );
+  }
+}
 
 function buildConfirmJourney(driverName) {
   const now = new Date();
@@ -33,33 +50,17 @@ function buildConfirmJourney(driverName) {
   ];
 }
 
-/** Mirror any active donations that never got a Pickup (older posts). */
-async function syncActiveDonationsToPickups() {
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-
-  const donations = await Donation.find({
-    status: "active",
-    remainingQuantity: { $gt: 0 },
-    $or: [{ expiryDate: { $gte: startOfToday } }, { expiryDate: null }],
-  }).limit(50);
-
-  for (const donation of donations) {
-    const exists = await Pickup.exists({ donationId: donation._id });
-    if (exists) continue;
-    const donor = await Donor.findById(donation.donorId);
-    await ensurePickupForDonation({ donation, donor });
-  }
-}
-
 async function getAvailablePickups() {
-  try {
-    await syncActiveDonationsToPickups();
-  } catch (err) {
-    console.error("Donation→pickup sync skipped:", err.message);
-  }
-
-  const pickups = await Pickup.find({ status: "available" })
+  // A donation-backed pickup is only a real job once a receiver has claimed it.
+  // Pickups with no donation (seed/demo data) are always shown.
+  const now = new Date();
+  const pickups = await Pickup.find({
+    status: "available",
+    $and: [
+      { $or: [{ claimId: { $ne: null } }, { donationId: null }] },
+      { $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] },
+    ],
+  })
     .sort({ expiresAt: 1, createdAt: -1 })
     .lean();
 
@@ -101,6 +102,9 @@ async function confirmPickup(pickupId, driverId) {
   if (!current) {
     throw new ApiError(409, "Pickup is not available");
   }
+  if (current.expiresAt && current.expiresAt <= new Date()) {
+    throw new ApiError(409, "Pickup has expired");
+  }
 
   const startLocation =
     current.driverLocation ||
@@ -122,21 +126,9 @@ async function confirmPickup(pickupId, driverId) {
     throw new ApiError(409, "Pickup is not available");
   }
 
-  return pickup;
-}
+  await syncClaimStatus(pickup, "picked_up");
 
-function haversineKm(a, b) {
-  if (!a || !b) return null;
-  const toRad = (deg) => (deg * Math.PI) / 180;
-  const R = 6371;
-  const dLat = toRad(b.lat - a.lat);
-  const dLng = toRad(b.lng - a.lng);
-  const lat1 = toRad(a.lat);
-  const lat2 = toRad(b.lat);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
-  return Number((2 * R * Math.asin(Math.sqrt(h))).toFixed(2));
+  return pickup;
 }
 
 async function updateDriverLocation(pickupId, driverId, location) {
@@ -185,7 +177,13 @@ async function completePickup(pickupId, driverId) {
 
   const nowLabel = new Date().toLocaleString();
   const mealsSaved = Math.max(1, Math.round((pickup.weightKg || 1) * 2));
-  const traveledKm = Number((pickup.distanceKm || 0).toFixed(1));
+  // distanceKm holds the *remaining* distance while in transit, so the trip
+  // length is measured from pickup point to drop-off instead.
+  const tripKm =
+    haversineKm(pickup.pickupLocation, pickup.dropoffLocation) ??
+    pickup.distanceKm ??
+    0;
+  const traveledKm = Number(tripKm.toFixed(1));
 
   if (pickup.dropoffLocation?.lat != null) {
     pickup.driverLocation = {
@@ -195,7 +193,7 @@ async function completePickup(pickupId, driverId) {
   }
 
   pickup.status = "completed";
-  pickup.distanceKm = 0;
+  pickup.distanceKm = traveledKm;
   pickup.etaMinutes = 0;
   pickup.journey = (pickup.journey || []).map((step, index, arr) => {
     const isLast = index === arr.length - 1;
@@ -225,6 +223,7 @@ async function completePickup(pickupId, driverId) {
   }
 
   await pickup.save();
+  await syncClaimStatus(pickup, "delivered");
 
   await Driver.findByIdAndUpdate(driverId, {
     $inc: {

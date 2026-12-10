@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Lightbulb, Box, Check, Link2, Eye, HeartHandshake } from 'lucide-react';
+import { Lightbulb, Box, Check, Link2, Bike, HeartHandshake } from 'lucide-react';
 import './VisionMission.css';
 
 export default function VisionMission() {
@@ -92,7 +92,7 @@ export default function VisionMission() {
             <div className="cta-button-group">
               <Link to="/signup/driver" className="cta-volunteer-btn">
                 <span>Join as Volunteer</span>
-                <Eye size={16} />
+                <Bike size={16} />
               </Link>
               <Link to="/signup/donor" className="cta-donate-btn">
                 <span>Donate Food</span>

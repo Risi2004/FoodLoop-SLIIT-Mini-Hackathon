@@ -17,9 +17,12 @@ function validateDriverId(req, res, next) {
   next();
 }
 
-function collectUpdates(body) {
+// Email is the login identity, so a driver cannot change it from their own profile
+const SELF_UPDATABLE_FIELDS = UPDATABLE_FIELDS.filter((key) => key !== "email");
+
+function collectUpdates(body = {}, fields = UPDATABLE_FIELDS) {
   const updates = {};
-  for (const key of UPDATABLE_FIELDS) {
+  for (const key of fields) {
     if (body[key] !== undefined) {
       updates[key] = body[key];
     }
@@ -42,7 +45,7 @@ function validateUpdateDriver(req, res, next) {
 }
 
 function validateUpdateMyDriver(req, res, next) {
-  const updates = collectUpdates(req.body);
+  const updates = collectUpdates(req.body, SELF_UPDATABLE_FIELDS);
   if (Object.keys(updates).length === 0) {
     return next(new ApiError(400, "No valid profile fields provided"));
   }

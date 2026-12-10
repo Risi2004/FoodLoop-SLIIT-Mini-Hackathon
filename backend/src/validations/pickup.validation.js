@@ -10,10 +10,9 @@ function validateObjectId(value, label) {
   }
 }
 
-function requireDriverInBody(req, res, next) {
+function requirePickupId(req, res, next) {
   try {
     validateObjectId(req.params.id, "Pickup id");
-    validateObjectId(req.body.driverId, "driverId");
     next();
   } catch (error) {
     next(error);
@@ -23,7 +22,6 @@ function requireDriverInBody(req, res, next) {
 function requireLocationUpdate(req, res, next) {
   try {
     validateObjectId(req.params.id, "Pickup id");
-    validateObjectId(req.body.driverId, "driverId");
     const lat = Number(req.body.lat);
     const lng = Number(req.body.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
@@ -39,7 +37,7 @@ function requireLocationUpdate(req, res, next) {
 }
 
 module.exports = {
-  confirmPickup: requireDriverInBody,
-  completePickup: requireDriverInBody,
+  confirmPickup: requirePickupId,
+  completePickup: requirePickupId,
   updateLocation: requireLocationUpdate,
 };

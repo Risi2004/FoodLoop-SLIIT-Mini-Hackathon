@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getMyDriver, updateMyDriver } from '../api/drivers'
+import authService from '../services/auth.service'
 import './EditProfile.css'
 
 export default function EditProfile() {
@@ -60,7 +61,13 @@ export default function EditProfile() {
     setSaving(true)
     setError('')
     try {
-      await updateMyDriver(form)
+      const { name, contactNo, address } = form
+      await updateMyDriver({ name, contactNo, address })
+      // Keep the stored session user in step so the header shows the new name
+      const stored = authService.getUser()
+      if (stored) {
+        authService.setAuth({ user: { ...stored, driverName: name, contactNo, address } })
+      }
       navigate('/profile')
     } catch (err) {
       setError(err.message || 'Failed to save profile')
@@ -127,8 +134,7 @@ export default function EditProfile() {
                 type="email"
                 name="email"
                 value={form.email}
-                onChange={handleChange}
-                required
+                readOnly
               />
             </label>
 

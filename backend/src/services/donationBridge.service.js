@@ -1,5 +1,7 @@
 const crypto = require('crypto');
 const Pickup = require('../models/Pickup');
+const { haversineKm } = require('../utils/geo');
+const { geocodeAddress } = require('./geocode.service');
 
 /** Treat HTML date (YYYY-MM-DD) as end of that calendar day in Sri Lanka (+0530). */
 function normalizeExpiryDate(expiryDate) {
@@ -54,7 +56,10 @@ function makeTrackingId() {
   return `FL-${stamp}-${rand}`;
 }
 
-/** Rough Colombo-area point so tracking UI has coordinates. */
+/**
+ * Fallback only: a rough Colombo-area point, used when an address cannot be
+ * geocoded so the tracking UI still has coordinates to draw.
+ */
 function defaultPickupLocation(seed = '') {
   const hash = [...String(seed)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   const jitter = ((hash % 100) / 1000) - 0.05;
@@ -64,52 +69,71 @@ function defaultPickupLocation(seed = '') {
   };
 }
 
+function toPoint(location) {
+  const lat = Number(location?.lat);
+  const lng = Number(location?.lng);
+  return location?.lat != null && location?.lng != null && Number.isFinite(lat) && Number.isFinite(lng)
+    ? { lat, lng }
+    : null;
+}
+
 /**
- * Create (or refresh) a driver-facing Pickup when a donation is posted.
+ * Real coordinates for a Donation or Receiver: the stored location if there
+ * is one, otherwise geocode its address and remember the result on the record.
  */
-async function ensurePickupForDonation({ donation, donor, recipientLabel = '' }) {
-  if (!donation?._id) return null;
+async function resolveLocation(doc, address) {
+  const stored = toPoint(doc?.location);
+  if (stored) return stored;
 
-  const expiresAt = normalizeExpiryDate(donation.expiryDate);
-  const existing = await Pickup.findOne({ donationId: donation._id });
-
-  const payload = {
-    donorName: donor?.businessName || 'FoodLoop Donor',
-    itemLabel: donation.foodName,
-    weightKg: estimateWeightKg(donation.remainingQuantity ?? donation.totalQuantity, donation.unit),
-    locationLabel: donation.pickupAddress || 'Pickup location TBC',
-    recipientLabel: recipientLabel || existing?.recipientLabel || 'Awaiting receiver claim',
-    expiresAt,
-    status: existing?.status === 'in_transit' || existing?.status === 'completed'
-      ? existing.status
-      : 'available',
-  };
-
-  if (existing) {
-    Object.assign(existing, payload);
-    await existing.save();
-    return existing;
+  const point = await geocodeAddress(address);
+  if (point && doc?._id) {
+    await doc.constructor.updateOne({ _id: doc._id }, { $set: { location: point } });
   }
+  return point;
+}
 
-  const pickupLoc = defaultPickupLocation(donation.pickupAddress || donation._id);
-  const dropLoc = {
-    lat: pickupLoc.lat + 0.01,
-    lng: pickupLoc.lng - 0.008,
-  };
+/**
+ * Create the driver-facing Pickup for one receiver claim.
+ * A delivery job only exists once someone has claimed food, so every pickup
+ * has a real drop-off, and a donation split between receivers gets one
+ * pickup per claim.
+ */
+async function createPickupForClaim({ donation, claim, donor, receiver }) {
+  if (!donation?._id || !claim?._id) return null;
+
+  const itemLabel = donation.foodName;
+  const recipientLabel = receiver?.orgName || 'Community receiver';
+
+  const pickupLoc =
+    (await resolveLocation(donation, donation.pickupAddress)) ||
+    defaultPickupLocation(donation.pickupAddress || donation._id);
+  const dropLoc =
+    (await resolveLocation(receiver, receiver?.pickupAddress)) ||
+    { lat: pickupLoc.lat + 0.01, lng: pickupLoc.lng - 0.008 };
+
+  const distanceKm = haversineKm(pickupLoc, dropLoc) ?? 0;
 
   return Pickup.create({
     trackingId: makeTrackingId(),
     donationId: donation._id,
-    ...payload,
-    distanceKm: 2.5,
+    claimId: claim._id,
+    donorName: donor?.businessName || 'FoodLoop Donor',
+    itemLabel,
+    weightKg: estimateWeightKg(claim.claimedQuantity, donation.unit),
+    locationLabel: donation.pickupAddress || 'Pickup location TBC',
+    recipientLabel,
+    expiresAt: normalizeExpiryDate(donation.expiryDate),
+    status: 'available',
+    distanceKm,
     pickupLocation: pickupLoc,
     dropoffLocation: dropLoc,
     driverLocation: pickupLoc,
-    etaMinutes: 20,
+    // Same 25 km/h estimate the live location updates use
+    etaMinutes: Math.max(1, Math.round((distanceKm / 25) * 60)),
     journey: [
       {
-        title: 'Donation listed',
-        detail: `${payload.itemLabel} ready for pickup`,
+        title: 'Donation claimed',
+        detail: `${itemLabel} claimed by ${recipientLabel}`,
         timeLabel: new Date().toLocaleString(),
         status: 'done',
         tone: 'green',
@@ -123,7 +147,7 @@ async function ensurePickupForDonation({ donation, donor, recipientLabel = '' })
       },
       {
         title: 'Deliver to receiver',
-        detail: payload.recipientLabel,
+        detail: `Deliver to ${recipientLabel}`,
         timeLabel: '',
         status: 'pending',
         tone: 'green',
@@ -132,43 +156,7 @@ async function ensurePickupForDonation({ donation, donor, recipientLabel = '' })
   });
 }
 
-async function attachClaimToPickup({ donation, receiver, donor }) {
-  if (!donation?._id) return null;
-
-  const pickup = await Pickup.findOne({ donationId: donation._id });
-  const recipientLabel =
-    receiver?.orgName || receiver?.pickupAddress || 'Community receiver';
-
-  if (!pickup) {
-    let donorDoc = donor;
-    if (!donorDoc && donation.donorId) {
-      const Donor = require('../models/Donor');
-      donorDoc = await Donor.findById(donation.donorId);
-    }
-    return ensurePickupForDonation({
-      donation,
-      donor: donorDoc || { businessName: 'FoodLoop Donor' },
-      recipientLabel,
-    });
-  }
-
-  if (pickup.status === 'available') {
-    pickup.recipientLabel = recipientLabel;
-    pickup.journey = (pickup.journey || []).map((step) => {
-      const plain = typeof step.toObject === 'function' ? step.toObject() : { ...step };
-      if (plain.title === 'Deliver to receiver' || plain.status === 'pending') {
-        return { ...plain, detail: `Deliver to ${recipientLabel}` };
-      }
-      return plain;
-    });
-    await pickup.save();
-  }
-
-  return pickup;
-}
-
 module.exports = {
   normalizeExpiryDate,
-  ensurePickupForDonation,
-  attachClaimToPickup,
+  createPickupForClaim,
 };

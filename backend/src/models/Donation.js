@@ -8,6 +8,8 @@ const DonationSchema = new mongoose.Schema({
   remainingQuantity: { type: Number, required: true },
   unit: { type: String, default: 'pieces' },
   pickupAddress: { type: String, required: true },
+  // Geocoded from pickupAddress; absent when the address could not be resolved
+  location: { lat: Number, lng: Number },
   expiryDate: Date,
   status: { 
     type: String, 

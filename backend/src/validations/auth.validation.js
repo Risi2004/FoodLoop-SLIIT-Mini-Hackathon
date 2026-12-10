@@ -1,13 +1,16 @@
 const { USER_ROLES, DONOR_TYPES, RECEIVER_TYPES, VEHICLE_TYPES } = require('../config/constants');
 const ApiError = require('../utils/ApiError');
 
+// ADMIN accounts are never created through public registration
+const SELF_REGISTER_ROLES = [USER_ROLES.DONOR, USER_ROLES.RECEIVER, USER_ROLES.DRIVER];
+
 const validateRegister = (req, res, next) => {
   const { role, email, password, contactNo, address } = req.body;
   const errors = [];
 
   // Common Validations
-  if (!role || !Object.values(USER_ROLES).includes(role)) {
-    errors.push(`Invalid or missing role. Must be one of: ${Object.values(USER_ROLES).join(', ')}`);
+  if (!role || !SELF_REGISTER_ROLES.includes(role)) {
+    errors.push(`Invalid or missing role. Must be one of: ${SELF_REGISTER_ROLES.join(', ')}`);
   }
 
   if (!email || !/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/.test(email)) {

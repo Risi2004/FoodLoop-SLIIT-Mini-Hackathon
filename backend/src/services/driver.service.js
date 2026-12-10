@@ -1,4 +1,5 @@
 const Driver = require("../models/Driver");
+const User = require("../models/User");
 const ApiError = require("../utils/ApiError");
 const { USER_ROLES } = require("../config/constants");
 
@@ -41,24 +42,12 @@ async function ensureDriverForUser(user) {
     (await Driver.findOne({ email }));
 
   if (driver) {
-    let dirty = false;
+    // Only link the account. The Driver profile is the source of truth for
+    // its own fields, so edits made through /drivers/me are not overwritten.
     if (!driver.userId && user._id) {
       driver.userId = user._id;
-      dirty = true;
+      await driver.save();
     }
-    if (user.driverName && driver.name !== user.driverName) {
-      driver.name = user.driverName;
-      dirty = true;
-    }
-    if (user.contactNo && driver.contactNo !== user.contactNo) {
-      driver.contactNo = user.contactNo;
-      dirty = true;
-    }
-    if (user.address && driver.address !== user.address) {
-      driver.address = user.address;
-      dirty = true;
-    }
-    if (dirty) await driver.save();
     return driver.toObject ? driver.toObject() : driver;
   }
 
@@ -92,9 +81,29 @@ async function updateDriver(id, updates) {
   return driver;
 }
 
+// Driver profile field -> matching field on the auth User
+const USER_FIELD_FOR = {
+  name: "driverName",
+  contactNo: "contactNo",
+  address: "address",
+  vehicleType: "vehicleType",
+  vehicleNumber: "vehicleNumber",
+};
+
 async function updateMyDriver(user, updates) {
   const current = await ensureDriverForUser(user);
-  return updateDriver(current._id, updates);
+  const driver = await updateDriver(current._id, updates);
+
+  // Mirror the change onto the User so login responses and the header agree
+  const userUpdates = {};
+  for (const [field, userField] of Object.entries(USER_FIELD_FOR)) {
+    if (updates[field] !== undefined) userUpdates[userField] = updates[field];
+  }
+  if (Object.keys(userUpdates).length > 0) {
+    await User.updateOne({ _id: user._id }, { $set: userUpdates }, { runValidators: true });
+  }
+
+  return driver;
 }
 
 module.exports = {

@@ -1,5 +1,19 @@
 const jwt = require('jsonwebtoken');
 
+const DEV_FALLBACK_SECRET = 'foodloop_dev_only_secret';
+
+/**
+ * JWT_SECRET is mandatory in production. The fallback exists only so a fresh
+ * local checkout runs without extra setup.
+ */
+function getSecret() {
+  if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET must be set in production');
+  }
+  return DEV_FALLBACK_SECRET;
+}
+
 class TokenService {
   /**
    * Generate signed JWT access token
@@ -13,20 +27,18 @@ class TokenService {
       role: user.role
     };
 
-    const secret = process.env.JWT_SECRET || 'foodloop_jwt_secret_key_change_in_prod';
     const expiresIn = process.env.JWT_EXPIRES_IN || '7d';
 
-    return jwt.sign(payload, secret, { expiresIn });
+    return jwt.sign(payload, getSecret(), { expiresIn });
   }
 
   /**
    * Verify and decode a JWT token
-   * @param {String} token 
+   * @param {String} token
    * @returns {Object} Decoded payload
    */
   verifyToken(token) {
-    const secret = process.env.JWT_SECRET || 'foodloop_jwt_secret_key_change_in_prod';
-    return jwt.verify(token, secret);
+    return jwt.verify(token, getSecret());
   }
 }
 

@@ -62,12 +62,14 @@ Go to the **Environment** tab in your Render service and add:
 | `MONGODB_URI` | `mongodb+srv://<user>:<password>@cluster0.z6b1vli.mongodb.net/foodloop` |
 | `JWT_SECRET` | `your_production_jwt_secret_key` |
 | `JWT_EXPIRES_IN` | `7d` |
-| `R2_ACCOUNT_ID` | `9701027772b309a817e8aa72209cc9e7` |
-| `R2_ACCESS_KEY_ID` | `4ea4ba320e50ced2da481cd3cd637be0` |
-| `R2_SECRET_ACCESS_KEY` | `8134d9d8e15f05423701845afb3e5be350ad472a07846f298bd8de6780f94597` |
+| `R2_ACCOUNT_ID` | `<your_r2_account_id>` |
+| `R2_ACCESS_KEY_ID` | `<your_r2_access_key_id>` |
+| `R2_SECRET_ACCESS_KEY` | `<your_r2_secret_access_key>` |
 | `R2_BUCKET_NAME` | `foodloop` |
-| `R2_PUBLIC_URL` | `https://pub-20291fa6a68e43fc87910cb95178440a.r2.dev` |
-| `CORS_ORIGIN` | `https://foodloop-frontend.vercel.app` *(or `*`)* |
+| `R2_PUBLIC_URL` | `https://<your_public_bucket_id>.r2.dev` |
+| `CORS_ORIGIN` | `https://foodloop-frontend.vercel.app` *(comma-separated list of allowed frontend origins)* |
+
+Never commit real keys to this file — set them only in the Render dashboard.
 
 ### Step 4: Deploy & Copy Backend URL
 Click **Deploy Web Service**. Once deployed, copy your backend URL (e.g. `https://foodloop-backend.onrender.com`).

@@ -16,6 +16,13 @@ function resolveApiBase() {
 
 const API_BASE_URL = resolveApiBase();
 
+// Fired whenever the stored session changes, so AuthContext can re-read it
+export const AUTH_CHANGE_EVENT = 'foodloop:auth-change';
+
+function notifyAuthChange() {
+  window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
+}
+
 class AuthService {
   /**
    * Store token and user details in localStorage
@@ -27,6 +34,7 @@ class AuthService {
     if (data.user) {
       localStorage.setItem('foodloop_user', JSON.stringify(data.user));
     }
+    notifyAuthChange();
   }
 
   /**
@@ -54,6 +62,10 @@ class AuthService {
   clearAuth() {
     localStorage.removeItem('foodloop_token');
     localStorage.removeItem('foodloop_user');
+    // Legacy keys written by older builds; a stale one would outlive logout
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    notifyAuthChange();
   }
 
   /**

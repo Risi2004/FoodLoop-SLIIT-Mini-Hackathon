@@ -1,9 +1,9 @@
-import React from 'react';
-import { 
-  PlusCircle, 
-  ShieldCheck, 
-  Building, 
-  Truck, 
+import React, { Fragment } from 'react';
+import {
+  PlusCircle,
+  ShieldCheck,
+  Building,
+  Truck,
   FileCheck2,
   ChevronRight
 } from 'lucide-react';
@@ -13,42 +13,42 @@ const steps = [
   {
     id: 1,
     icon: <PlusCircle size={26} />,
-    title: "Donor Add Foods",
-    badgeText: "Red Status",
+    title: "Donor Lists Food",
+    badgeText: "Listed",
     badgeClass: "badge-red",
-    desc: "Donor lists surplus food details and location."
+    desc: "The donor posts surplus food with its quantity, expiry and pickup location."
   },
   {
     id: 2,
     icon: <ShieldCheck size={26} />,
     title: "Verified & Checked",
-    badgeText: "PROCESSING",
+    badgeText: "Verifying",
     badgeClass: "badge-processing",
-    desc: "System or volunteer verifies food quality and safety."
+    desc: "The system or a volunteer checks food quality and safety."
   },
   {
     id: 3,
     icon: <Building size={26} />,
-    title: "Reached NGO",
-    badgeText: "GREEN Status",
+    title: "Claimed by NGO",
+    badgeText: "Claimed",
     badgeClass: "badge-green",
-    desc: "Food is collected by volunteer or reached NGO hub."
+    desc: "A receiver claims the food and a volunteer driver collects it."
   },
   {
     id: 4,
     icon: <Truck size={26} />,
-    title: "Delivered to Needy",
-    badgeText: "BLUE Status",
+    title: "Delivered",
+    badgeText: "Delivered",
     badgeClass: "badge-blue",
-    desc: "Final distribution to beneficiaries is completed."
+    desc: "The food reaches the people who need it, tracked live on the way."
   },
   {
     id: 5,
     icon: <FileCheck2 size={26} />,
     title: "Digital Receipt",
-    badgeText: "IMPACT REPORT",
+    badgeText: "Impact Report",
     badgeClass: "badge-impact",
-    desc: "Donor receives a transparent report of the impact."
+    desc: "The donor receives a transparent report of the impact."
   }
 ];
 
@@ -70,7 +70,7 @@ export default function TransparencyLoop() {
         <div className="steps-container">
           <div className="steps-grid">
             {steps.map((step, idx) => (
-              <div key={step.id} className="step-card-wrapper">
+              <Fragment key={step.id}>
                 <div className="step-card">
                   <div className="step-icon-ring">
                     {step.icon}
@@ -82,11 +82,11 @@ export default function TransparencyLoop() {
                   <p className="step-desc">{step.desc}</p>
                 </div>
                 {idx < steps.length - 1 && (
-                  <div className="step-connector">
+                  <div className="step-connector" aria-hidden="true">
                     <ChevronRight size={20} className="connector-arrow" />
                   </div>
                 )}
-              </div>
+              </Fragment>
             ))}
           </div>
         </div>

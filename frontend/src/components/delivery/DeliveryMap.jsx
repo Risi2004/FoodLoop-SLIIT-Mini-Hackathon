@@ -1,33 +1,30 @@
-import FoodLoopMap, { DEMO_POINTS } from '../map/FoodLoopMap'
+import FoodLoopMap from '../map/FoodLoopMap'
 import './DeliveryMap.css'
 
-function buildRoutePoints(pickup) {
-  if (!pickup) {
-    return [DEMO_POINTS.pickup, DEMO_POINTS.driver, DEMO_POINTS.dropoff]
-  }
+// Where the map opens before anything is known about the driver or a pickup
+const DEFAULT_CENTER = { lat: 6.9271, lng: 79.8612 }
 
+function buildRoutePoints(pickup, driverLocation) {
   const points = []
-  if (pickup.pickupLocation) {
+  if (pickup?.pickupLocation) {
     points.push({ ...pickup.pickupLocation, label: 'Pickup' })
   }
-  if (pickup.driverLocation) {
-    points.push({ ...pickup.driverLocation, label: 'Driver' })
+  if (driverLocation) {
+    points.push({ ...driverLocation, label: 'Driver (you)' })
   }
-  if (pickup.dropoffLocation) {
+  if (pickup?.dropoffLocation) {
     points.push({ ...pickup.dropoffLocation, label: 'Drop-off' })
   }
-
-  return points.length
-    ? points
-    : [DEMO_POINTS.pickup, DEMO_POINTS.driver, DEMO_POINTS.dropoff]
+  return points
 }
 
 export default function DeliveryMap({
-  currentLocation = 'Gampaha, Sri Lanka',
   pickup = null,
+  driverLocation = null,
+  driverArea = '',
 }) {
-  const points = buildRoutePoints(pickup)
-  const center = pickup?.driverLocation || pickup?.pickupLocation || DEMO_POINTS.driver
+  const points = buildRoutePoints(pickup, driverLocation)
+  const center = pickup?.pickupLocation || driverLocation || DEFAULT_CENTER
 
   return (
     <section className="delivery-map" aria-label="Delivery map">
@@ -38,9 +35,15 @@ export default function DeliveryMap({
             d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 14.5 9 2.5 2.5 0 0 1 12 11.5Z"
           />
         </svg>
-        <span>
-          Current Location: <strong>{currentLocation}</strong>
-        </span>
+        {pickup ? (
+          <span>
+            Pickup at: <strong>{pickup.locationLabel || 'Location not provided'}</strong>
+          </span>
+        ) : (
+          <span>
+            Your area: <strong>{driverArea || 'Not set'}</strong>
+          </span>
+        )}
       </div>
 
       <div className="delivery-map__canvas">

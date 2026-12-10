@@ -6,6 +6,8 @@ const ReceiverSchema = new mongoose.Schema({
   orgType: { type: String, enum: ['ngo', 'soup_kitchen', 'religious', 'community_center', 'other'] },
   registrationNumber: String,
   pickupAddress: String,
+  // Geocoded from pickupAddress the first time the receiver claims food
+  location: { lat: Number, lng: Number },
   contactPhone: String,
   isVerifiedByAdmin: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now }
