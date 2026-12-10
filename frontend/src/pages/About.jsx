@@ -11,7 +11,7 @@ const PILLARS = [
   },
   {
     title: 'Redistribute',
-    text: 'Match verified surplus with nearby community receivers in real time.',
+    text: 'Let community receivers claim listed surplus while it is still fresh.',
   },
   {
     title: 'Support',
@@ -50,7 +50,7 @@ const JOURNEY = [
     id: 'social',
     title: 'Social Responsibility',
     blurb:
-      'Verified surplus reaches people who need it — strengthening local food security and public wellbeing.',
+      'Surplus reaches people who need it — strengthening local food security and public wellbeing.',
     points: [
       { label: 'Vulnerable Communities', icon: 'people' },
       { label: 'Public Health', icon: 'heart' },
@@ -149,8 +149,8 @@ export default function About() {
               surplus food moves quickly, safely, and with full visibility.
             </p>
             <p>
-              From AI-assisted listing to live routing and digital receipts, every step
-              is designed to keep nutrition in the community and out of landfills.
+              From quick listing to mapped pickup routes and digital receipts, every step
+          is designed to keep nutrition in the community and out of landfills.
             </p>
             <div className="about-mission__actions">
               <Link to="/signup/donor" className="btn-lime">

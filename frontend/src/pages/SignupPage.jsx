@@ -155,7 +155,7 @@ export default function SignupPage() {
     receiver: {
       title: "Create Receiver Account",
       image: receiverHeroImg,
-      badgeText: "Connecting 500+ NGOs",
+      badgeText: "Connecting donors, NGOs & drivers",
       headline: (
         <>
           Partner with us to <span className="text-green-highlight">end hunger</span>
@@ -167,7 +167,7 @@ export default function SignupPage() {
     driver: {
       title: "Create Volunteer Driver Account",
       image: driverHeroImg,
-      badgeText: "Connecting 500+ NGOs",
+      badgeText: "Connecting donors, NGOs & drivers",
       headline: (
         <>
           Partner with us to <span className="text-green-highlight">end hunger</span>
@@ -221,8 +221,8 @@ export default function SignupPage() {
                   <div className="donor-avatar-circle icon-yellow"><Package size={16} /></div>
                 </div>
                 <div className="active-donors-text">
-                  <span>Active donors</span>
-                  <span>worldwide</span>
+                  <span>Join our</span>
+                  <span>donor community</span>
                 </div>
               </div>
             )}
@@ -287,7 +287,7 @@ export default function SignupPage() {
                 <CheckCircle2 size={64} className="success-check-icon" />
                 <h2>Account Created Successfully!</h2>
                 <p>
-                  Welcome to FoodLoop. Your <strong>{currentRole}</strong> registration has been submitted and verified.
+                  Welcome to FoodLoop. Your <strong>{currentRole}</strong> account has been created.
                 </p>
                 <button
                   className="goto-login-btn"

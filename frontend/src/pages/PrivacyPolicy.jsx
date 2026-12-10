@@ -36,7 +36,7 @@ export default function PrivacyPolicy() {
             <p>
               We share information only as needed to complete a donation loop — for
               example, sharing relevant pickup details with an assigned driver or
-              verified receiver. We do not sell personal information.
+              the receiver who claimed it. We do not sell personal information.
             </p>
 
             <h2>Data retention & security</h2>

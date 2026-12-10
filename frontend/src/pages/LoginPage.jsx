@@ -154,9 +154,9 @@ export default function LoginPage() {
             </div>
             <div className="quote-text-block">
               <p className="quote-body">
-                "Last year alone, we rescued <span className="quote-highlight">over 50 tons of food</span> and served <span className="quote-highlight">20,000 meals</span> to those in need."
+                "Every surplus meal that reaches a table <span className="quote-highlight">instead of a bin</span> is a win for the <span className="quote-highlight">whole community</span>."
               </p>
-              <span className="quote-author">— The Food Loop Impact Report</span>
+              <span className="quote-author">— The FoodLoop Mission</span>
             </div>
           </div>
         </div>
