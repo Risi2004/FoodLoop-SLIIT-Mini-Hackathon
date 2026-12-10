@@ -7,7 +7,7 @@ export default function ChatBotWidget() {
   const [messages, setMessages] = useState([
     {
       sender: 'bot',
-      text: 'Hello! 👋 I am LoopBot, your AI Food Rescue Assistant. How can I help you today?'
+      text: 'Hello! 👋 I am LoopBot. I can answer quick questions about how FoodLoop works.'
     }
   ]);
   const [inputVal, setInputVal] = useState('');
@@ -21,14 +21,14 @@ export default function ChatBotWidget() {
     setInputVal('');
 
     setTimeout(() => {
-      let reply = "Our AI system instantly categorizes surplus foods, checks fresh shelf-life, and routes it to the nearest verified NGO within 30 minutes!";
+      let reply = "FoodLoop connects donors, receivers and volunteer drivers. Ask me about donating, volunteering or receiving food, or use the contact form below to reach the team.";
       const q = query.toLowerCase();
       if (q.includes('donate') || q.includes('food')) {
-        reply = "To donate, tap 'Login' or 'Donate Food'. You can upload a photo of your surplus meal, and our AI will automatically parse the portions and expiration date!";
+        reply = "To donate, sign up as a donor and post your surplus with its name, quantity, expiry date and pickup address. Receivers nearby can then claim it.";
       } else if (q.includes('volunteer')) {
-        reply = "Volunteers can register to pick up certified donations and deliver them to community centers. Join through our 'Join as Volunteer' button!";
+        reply = "Volunteer drivers sign up, pick claimed donations from the list, follow the route map and mark each delivery complete. Join through the 'Join as Volunteer' button.";
       } else if (q.includes('ngo')) {
-        reply = "Registered NGOs receive real-time notifications for nearby food packages ready for dispatch with complete temperature and safety logs.";
+        reply = "NGOs and community kitchens sign up as receivers, browse active listings on the Find Food map and claim the quantity they need.";
       }
       setMessages([...newMsgs, { sender: 'bot', text: reply }]);
     }, 600);
@@ -58,7 +58,7 @@ export default function ChatBotWidget() {
                 <h4>FoodLoop AI Assistant</h4>
                 <div className="bot-status-indicator">
                   <span className="online-dot"></span>
-                  <span>Online • Instant Help</span>
+                  <span>Quick answers</span>
                 </div>
               </div>
             </div>
@@ -85,7 +85,7 @@ export default function ChatBotWidget() {
           {/* Quick suggestions */}
           <div className="chatbot-quick-chips">
             <button onClick={() => handleSend("How do I donate food?")}>🍲 Donate Food</button>
-            <button onClick={() => handleSend("How does AI verification work?")}>⚡ AI Scanning</button>
+            <button onClick={() => handleSend("How do I volunteer?")}>🚲 Volunteer</button>
             <button onClick={() => handleSend("Join as NGO")}>🏢 NGO Register</button>
           </div>
 
@@ -99,7 +99,7 @@ export default function ChatBotWidget() {
           >
             <input 
               type="text" 
-              placeholder="Ask FoodLoop AI..." 
+              placeholder="Ask about FoodLoop..." 
               value={inputVal}
               onChange={(e) => setInputVal(e.target.value)}
             />

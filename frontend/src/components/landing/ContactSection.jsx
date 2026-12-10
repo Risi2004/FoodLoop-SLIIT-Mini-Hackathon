@@ -13,7 +13,11 @@ export default function ContactSection() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!formData.name || !formData.email || !formData.message) return;
+        if (!formData.name || !formData.email || !formData.message) return;
+    // No backend inbox yet: hand the message to the visitor's email app.
+    const subject = `[FoodLoop] ${formData.role}`;
+    const body = `${formData.message}\n\nFrom: ${formData.name} <${formData.email}>`;
+    window.location.href = `mailto:foodloop@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     setIsSubmitted(true);
     setTimeout(() => {
       setIsSubmitted(false);
@@ -34,7 +38,7 @@ export default function ContactSection() {
 
             <h2 className="contact-heading">We'd love to hear from you.</h2>
             <p className="contact-subheading">
-              Have questions about FoodLoop or want to partner with us? Drop a line and our team will get back to you shortly.
+              Have questions about FoodLoop or want to partner with us? Send us a message and we'll get back to you.
             </p>
 
             <div className="contact-cards-stack">
@@ -57,7 +61,7 @@ export default function ContactSection() {
                 </div>
                 <div className="contact-card-details">
                   <h4>Visit Us</h4>
-                  <p>Come say hello at our office HQ.</p>
+                  <p>Where the team is based.</p>
                   <span className="contact-highlight">
                     Colombo, Sri Lanka
                   </span>
@@ -72,8 +76,8 @@ export default function ContactSection() {
               {isSubmitted ? (
                 <div className="form-success-state">
                   <CheckCircle size={54} className="success-icon" />
-                  <h3>Message Sent Successfully!</h3>
-                  <p>Thank you for reaching out. A FoodLoop coordinator will respond within 24 hours.</p>
+                  <h3>Almost there!</h3>
+                  <p>Your email app should open with the message ready to send. If it doesn't, email us at foodloop@gmail.com.</p>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="contact-form">
@@ -129,7 +133,7 @@ export default function ContactSection() {
                   </div>
 
                   <button type="submit" className="contact-submit-btn">
-                    <span>Send Message</span>
+                    <span>Send via Email</span>
                     <Send size={16} />
                   </button>
                 </form>

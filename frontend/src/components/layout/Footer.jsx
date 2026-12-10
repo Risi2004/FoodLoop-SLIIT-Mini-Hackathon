@@ -46,9 +46,8 @@ export default function Footer({ role = null }) {
             <Logo />
           </div>
           <p className="fl-footer__desc">
-            A high-tech, real-time digital ecosystem powered by Artificial
-            Intelligence that bridges the critical gap between food surplus and
-            food scarcity to build a sustainable circular economy.
+            A platform that connects food donors, community receivers and volunteer
+            drivers to bridge the gap between food surplus and food scarcity.
           </p>
           <div className="fl-footer__social">
             <span>follow us</span>

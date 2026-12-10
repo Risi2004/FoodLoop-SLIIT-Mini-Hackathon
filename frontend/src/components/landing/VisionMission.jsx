@@ -29,7 +29,7 @@ export default function VisionMission() {
             </div>
             <h3 className="card-title">Our Vision</h3>
             <p className="card-body-text">
-              To create a seamless, technology-driven ecosystem where no food goes to waste and hunger is eradicated through community collaboration and verification. We envision a future of abundance shared equitably.
+              To create a seamless, technology-driven ecosystem where no food goes to waste and hunger is eradicated through community collaboration. We envision a future of abundance shared equitably.
             </p>
           </div>
 
@@ -46,13 +46,13 @@ export default function VisionMission() {
               <li>
                 <div className="check-bullet"><Check size={14} /></div>
                 <div>
-                  <strong>Reduce:</strong> Food waste at the source through smart management
+                  <strong>Reduce:</strong> Food waste at the source by making surplus easy to list
                 </div>
               </li>
               <li>
                 <div className="check-bullet"><Check size={14} /></div>
                 <div>
-                  <strong>Redistribute:</strong> Surplus efficiently using real-time routing
+                  <strong>Redistribute:</strong> Surplus efficiently with mapped pickup routes
                 </div>
               </li>
               <li>
@@ -77,7 +77,7 @@ export default function VisionMission() {
             </div>
             <h3 className="card-title light">Why FoodLoop Matters</h3>
             <p className="card-body-text light">
-              Transparency isn't just a feature; it's the foundation of trust. Every meal tracked is a meal delivered, and every impact verified is a story validated.
+              Transparency isn't just a feature; it's the foundation of trust. Every donation is recorded from listing to delivery, and every delivery ends with a receipt.
             </p>
           </div>
 

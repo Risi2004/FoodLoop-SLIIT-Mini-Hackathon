@@ -21,15 +21,15 @@ const steps = [
   {
     id: 2,
     icon: <ShieldCheck size={26} />,
-    title: "Verified & Checked",
-    badgeText: "Verifying",
+    title: "Safety Confirmed",
+    badgeText: "Confirmed",
     badgeClass: "badge-processing",
-    desc: "The system or a volunteer checks food quality and safety."
+    desc: "The donor confirms the food is safe to donate before the listing goes live."
   },
   {
     id: 3,
     icon: <Building size={26} />,
-    title: "Claimed by NGO",
+    title: "Claimed by Receiver",
     badgeText: "Claimed",
     badgeClass: "badge-green",
     desc: "A receiver claims the food and a volunteer driver collects it."
@@ -40,15 +40,15 @@ const steps = [
     title: "Delivered",
     badgeText: "Delivered",
     badgeClass: "badge-blue",
-    desc: "The food reaches the people who need it, tracked live on the way."
+    desc: "A volunteer driver follows the route map and marks the food delivered."
   },
   {
     id: 5,
     icon: <FileCheck2 size={26} />,
     title: "Digital Receipt",
-    badgeText: "Impact Report",
+    badgeText: "Receipt",
     badgeClass: "badge-impact",
-    desc: "The donor receives a transparent report of the impact."
+    desc: "A digital receipt records the delivery, the distance and its estimated impact."
   }
 ];
 
@@ -62,7 +62,7 @@ export default function TransparencyLoop() {
             How the <span className="highlight-green">Transparency Loop</span> Works
           </h2>
           <p className="section-subtitle">
-            Follow the journey of your food donation from listing to delivery with live status updates at every stage.
+            Follow the journey of your food donation from listing to delivery, with a clear status at every stage.
           </p>
         </div>
 

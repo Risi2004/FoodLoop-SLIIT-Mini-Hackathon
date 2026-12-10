@@ -9,7 +9,7 @@ export default function HeroSection() {
       <div className="hero-image-wrapper">
         <img 
           src={heroImg} 
-          alt="FoodLoop Food Rescue & Listing with AI" 
+          alt="Fresh produce ready to be shared through FoodLoop" 
           className="hero-bg-img"
         />
         <div className="hero-overlay"></div>
@@ -19,13 +19,13 @@ export default function HeroSection() {
           <div className="hero-glass-card glass-panel-dark">
             <div className="card-badge">
               <Sparkles size={16} className="sparkle-icon" />
-              <span>Smart Rescue System</span>
+              <span>Food Rescue Platform</span>
             </div>
             <h1 className="hero-title">
-              AI-powered photo uploads for instant food categorization and listing.
+              List surplus food in minutes and get it to people who need it.
             </h1>
             <p className="hero-desc">
-              Transform surplus edible food into life-saving meals with automated nutritional categorization, instant quality estimation, and frictionless NGO distribution.
+              Donors post surplus with its quantity, expiry and pickup address. Receivers claim what they can use, and volunteer drivers deliver it with a route map and a digital receipt at the end.
             </p>
             <div className="hero-actions">
               <a href="#about" className="hero-primary-btn">
@@ -38,7 +38,7 @@ export default function HeroSection() {
             </div>
           </div>
 
-          {/* Scan target + AI verification badge. Laid out in the same row as
+          {/* Scan target + listing badge. Laid out in the same row as
               the card so the two can never overlap at any window size. */}
           <div className="hero-scan" aria-hidden="true">
             <div className="hero-scanner-frame">
@@ -54,7 +54,7 @@ export default function HeroSection() {
               </div>
               <div className="verified-badge-text">
                 <div className="verified-title-row">
-                  <span className="verified-title">FRESHNESS VERIFIED</span>
+                  <span className="verified-title">LISTING LIVE</span>
                   <span className="live-dot"></span>
                 </div>
                 <span className="verified-subtitle">Listing ready for collection</span>

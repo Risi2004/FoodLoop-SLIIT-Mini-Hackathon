@@ -1,7 +1,7 @@
 import React from 'react';
 import Navbar from '../components/common/Navbar';
 import HeroSection from '../components/landing/HeroSection';
-import StatsCounter from '../components/landing/StatsCounter';
+
 import VisionMission from '../components/landing/VisionMission';
 import TransparencyLoop from '../components/landing/TransparencyLoop';
 import ContactSection from '../components/landing/ContactSection';
@@ -15,7 +15,7 @@ export default function LandingPage() {
       <Navbar />
       <main className="landing-main">
         <HeroSection />
-        <StatsCounter />
+        
         <VisionMission />
         <TransparencyLoop />
         <ContactSection />
