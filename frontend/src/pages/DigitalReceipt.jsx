@@ -38,25 +38,7 @@ export default function DigitalReceipt() {
   }, [id])
 
   const receipt = useMemo(() => {
-    if (!pickup) {
-      return {
-        id: id || 'FL-DEMO-2048',
-        issuedAt: new Date().toISOString(),
-        donor: 'Green Kitchen Collective',
-        receiver: 'Hope Community Kitchen',
-        driver: 'Kasun Perera',
-        foodName: 'Vegetable Rice Packs',
-        quantity: '24 packs',
-        pickupAddress: 'Demo pickup address',
-        dropoffAddress: 'Demo drop-off address',
-        status: 'Delivered',
-        distanceKm: 2,
-        peopleFed: 18,
-        methaneSavedKg: 0.5,
-        vehicleType: 'scooter',
-        vehicleNumber: 'WP CAB-1234',
-      }
-    }
+    if (!pickup) return null
 
     const peopleFed = Math.max(1, Math.round((pickup.weightKg || 1) * 2))
     return {
@@ -83,7 +65,8 @@ export default function DigitalReceipt() {
   }
 
   function handleShare() {
-    const text = `FoodLoop impact: ${receipt.peopleFed} people fed from ${receipt.foodName} (${receipt.id})`
+    if (!receipt) return
+    const text = `FoodLoop impact: an estimated ${receipt.peopleFed} people fed from ${receipt.foodName} (${receipt.id})`
     if (navigator.share) {
       navigator.share({ title: 'FoodLoop Impact', text }).catch(() => {})
     } else if (navigator.clipboard) {
@@ -99,10 +82,16 @@ export default function DigitalReceipt() {
             <Link to="/my-pickups" className="digital-receipt__back">
               Back to My pickups
             </Link>
-            <h1>Donation Successfully Completed</h1>
-            <p className="digital-receipt__subtitle">
-              Your contribution has reached those in need.
-            </p>
+            <h1>
+              {receipt?.status === 'Delivered'
+                ? 'Donation Successfully Completed'
+                : 'Delivery Receipt'}
+            </h1>
+            {receipt?.status === 'Delivered' && (
+              <p className="digital-receipt__subtitle">
+                Your contribution has reached those in need.
+              </p>
+            )}
           </div>
           <div className="digital-receipt__toolbar-actions">
             <button type="button" className="btn-secondary" onClick={handlePrint}>
@@ -117,7 +106,13 @@ export default function DigitalReceipt() {
         {loading && <p className="digital-receipt__status">Loading receipt...</p>}
         {error && <p className="digital-receipt__error">{error}</p>}
 
-        {!loading && (
+        {!loading && !receipt && !error && (
+          <p className="digital-receipt__status">
+            Open a receipt from a completed delivery in My pickups.
+          </p>
+        )}
+
+        {!loading && receipt && (
           <article className="digital-receipt__card page-stub">
             <header className="digital-receipt__brand">
               <div className="digital-receipt__check" aria-hidden="true">
@@ -176,11 +171,11 @@ export default function DigitalReceipt() {
                 <strong>{Number(receipt.distanceKm || 0).toFixed(1)} KM</strong>
               </article>
               <article>
-                <span>People Fed</span>
+                <span>Est. People Fed</span>
                 <strong>{receipt.peopleFed}</strong>
               </article>
               <article>
-                <span>Methane Saved</span>
+                <span>Est. Methane Saved</span>
                 <strong>{receipt.methaneSavedKg} KG</strong>
               </article>
             </div>
