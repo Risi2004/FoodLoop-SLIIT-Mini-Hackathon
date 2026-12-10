@@ -9,43 +9,19 @@ const features = [
     id: 'find',
     title: 'Nearby Surplus Discovery',
     description:
-      'Browse verified listings close to your kitchen so you can claim fresh surplus faster.',
+      'Browse active, unexpired listings and see how much of each is still available.',
   },
   {
     id: 'claim',
     title: 'One-Tap Claims',
     description:
-      'Reserve what your community needs in seconds and coordinate pickup with clear status updates.',
+      'Claim just the quantity your community needs, and a volunteer driver delivers it to you.',
   },
   {
     id: 'impact',
-    title: 'Impact Tracking',
+        title: 'Your Claims',
     description:
-      'See meals received, badges earned, and community score so every claim stays measurable.',
-  },
-]
-
-const rewardTiers = [
-  {
-    id: 'bronze',
-    name: 'Community Ally',
-    requirement: '25+ Verified Claims',
-    popular: false,
-    perks: ['Claim priority alerts', 'Basic impact report'],
-  },
-  {
-    id: 'silver',
-    name: 'Kitchen Champion',
-    requirement: '100+ Verified Claims',
-    popular: true,
-    perks: ['Featured NGO profile', 'Weekly surplus digest', 'Priority support'],
-  },
-  {
-    id: 'gold',
-    name: 'Impact Leader',
-    requirement: '250+ Verified Claims',
-    popular: false,
-    perks: ['Custom impact dashboard', 'Partnership invites', 'Annual recognition'],
+      'Keep a list on this device of what you have claimed and how much.',
   },
 ]
 
@@ -55,6 +31,8 @@ export default function ReceiverHome() {
 
   function handleFeedbackSubmit(event) {
     event.preventDefault()
+    // No backend inbox yet: hand the feedback to the user's email app.
+    window.location.href = `mailto:foodloop@gmail.com?subject=${encodeURIComponent('[FoodLoop] Receiver feedback')}&body=${encodeURIComponent(feedback)}`
     setFeedback('')
     setSent(true)
     window.setTimeout(() => setSent(false), 2500)
@@ -67,8 +45,8 @@ export default function ReceiverHome() {
           <p className="role-home__kicker">Receiver Hub</p>
           <h1>Empowering Communities through Nutritious Surplus</h1>
           <p>
-            Discover verified surplus nearby, claim what your community needs, and
-            track the impact you create with every pickup.
+            Find active surplus listings nearby and claim what your community needs.
+            Volunteer drivers bring it to you.
           </p>
           <div className="role-home__actions">
             <Link to="/receiver/find" className="role-home__cta">
@@ -77,14 +55,6 @@ export default function ReceiverHome() {
             <Link to="/receiver/claims" className="role-home__cta-ghost">
               My Claims
             </Link>
-          </div>
-          <div className="role-home__proof">
-            <div className="role-home__avatars" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
-            <p>1.2M+ meals diverted from landfills</p>
           </div>
         </div>
 
@@ -132,36 +102,10 @@ export default function ReceiverHome() {
             required
           />
           <div className="role-home__feedback-actions">
-            {sent && <span className="role-home__toast">Thanks for the feedback!</span>}
+            {sent && <span className="role-home__toast">Your email app should open with your feedback ready to send.</span>}
             <button type="submit">Send</button>
           </div>
         </form>
-      </section>
-
-      <section className="page">
-        <div className="fl-section-head">
-          <h2>Community Milestones</h2>
-          <p>Unlock recognition as you feed more people</p>
-        </div>
-        <div className="role-home__reward-grid">
-          {rewardTiers.map((tier) => (
-            <article
-              key={tier.id}
-              className={`role-reward-card${tier.popular ? ' is-popular' : ''}`}
-            >
-              {tier.popular && (
-                <span className="role-reward-card__tag">Most Popular</span>
-              )}
-              <h3>{tier.name}</h3>
-              <p className="role-reward-card__req">{tier.requirement}</p>
-              <ul>
-                {tier.perks.map((perk) => (
-                  <li key={perk}>{perk}</li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
       </section>
 
       <RoleContact

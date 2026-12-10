@@ -6,54 +6,22 @@ import '../../styles/roleHome.css'
 
 const features = [
   {
-    id: 'vision',
-    title: 'Computer Vision',
+        id: 'vision',
+    title: 'Quick Listing',
     description:
-      'Snap a photo of surplus food and let AI identify items, portions, and packaging in seconds.',
+      'Add the food name, quantity, expiry and pickup address in one short form and post it.',
   },
   {
-    id: 'freshness',
-    title: 'Freshness Scoring',
+        id: 'freshness',
+    title: 'Safety Confirmation',
     description:
-      'Automatic quality scores help receivers trust every donation before claiming pickup.',
+      'You confirm each donation is safe to share, and listings drop off once they pass their expiry.',
   },
   {
-    id: 'categorize',
-    title: 'Auto-Categorization',
+        id: 'categorize',
+    title: 'Pinned on the Map',
     description:
-      'Food type, storage needs, and tags are filled for you so posting takes less effort.',
-  },
-]
-
-const rewardTiers = [
-  {
-    id: 'silver',
-    name: 'Silver Donor',
-    requirement: '25+ Verified Donations',
-    popular: false,
-    perks: ['Digital Badge for Website', 'Basic Impact Reporting'],
-  },
-  {
-    id: 'gold',
-    name: 'Gold Donor',
-    requirement: '100+ Verified Donations',
-    popular: true,
-    perks: [
-      'Priority Listing Status',
-      "'Featured' in NGO Portal",
-      'Quarterly CSR Consult',
-    ],
-  },
-  {
-    id: 'centurion',
-    name: 'Centurion Donor',
-    requirement: '250+ Verified Donations',
-    popular: false,
-    perks: [
-      'Custom Impact Dashboard',
-      'Press Kit & Media Support',
-      'Annual Impact Award',
-    ],
+      'Your pickup address is located on the map so drivers get a real route to your door.',
   },
 ]
 
@@ -63,6 +31,8 @@ export default function DonorHome() {
 
   function handleFeedbackSubmit(event) {
     event.preventDefault()
+    // No backend inbox yet: hand the feedback to the user's email app.
+    window.location.href = `mailto:foodloop@gmail.com?subject=${encodeURIComponent('[FoodLoop] Donor feedback')}&body=${encodeURIComponent(feedback)}`
     setFeedback('')
     setSent(true)
     window.setTimeout(() => setSent(false), 2500)
@@ -75,24 +45,16 @@ export default function DonorHome() {
           <p className="role-home__kicker">Donor Hub</p>
           <h1>Turn Your Surplus into Social Impact.</h1>
           <p>
-            Post leftover meals in minutes with AI-assisted listing. Reduce waste,
-            feed communities, and track the good you create.
+            Post leftover meals in minutes. Reduce waste, feed communities, and follow
+            each donation from listing to delivery.
           </p>
           <div className="role-home__actions">
             <Link to="/donor/new" className="role-home__cta">
-              Start Donating with AI
+              Post a Donation
             </Link>
             <Link to="/donor/donations" className="role-home__cta-ghost">
               My Donations
             </Link>
-          </div>
-          <div className="role-home__proof">
-            <div className="role-home__avatars" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
-            <p>1.2k+ meals donated</p>
           </div>
         </div>
 
@@ -107,9 +69,9 @@ export default function DonorHome() {
 
       <section className="page">
         <div className="fl-section-head">
-          <p className="role-home__eyebrow">The Technology</p>
-          <h2>Snap &amp; List AI</h2>
-          <p>Smarter listing so surplus reaches people faster</p>
+          <p className="role-home__eyebrow">How It Works</p>
+          <h2>Post in Minutes</h2>
+          <p>Simple listing so surplus reaches people faster</p>
         </div>
         <div className="role-home__feature-grid">
           {features.map((feature) => (
@@ -140,36 +102,10 @@ export default function DonorHome() {
             required
           />
           <div className="role-home__feedback-actions">
-            {sent && <span className="role-home__toast">Thanks for the feedback!</span>}
+            {sent && <span className="role-home__toast">Your email app should open with your feedback ready to send.</span>}
             <button type="submit">Send</button>
           </div>
         </form>
-      </section>
-
-      <section className="page">
-        <div className="fl-section-head">
-          <h2>Earn Your Status</h2>
-          <p>Unlock prestige as you bridge the food gap</p>
-        </div>
-        <div className="role-home__reward-grid">
-          {rewardTiers.map((tier) => (
-            <article
-              key={tier.id}
-              className={`role-reward-card${tier.popular ? ' is-popular' : ''}`}
-            >
-              {tier.popular && (
-                <span className="role-reward-card__tag">Most Popular</span>
-              )}
-              <h3>{tier.name}</h3>
-              <p className="role-reward-card__req">{tier.requirement}</p>
-              <ul>
-                {tier.perks.map((perk) => (
-                  <li key={perk}>{perk}</li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
       </section>
 
       <RoleContact

@@ -1,9 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  driverHomeFeatures,
-  driverRewardTiers,
-} from '../data/mockDriverHome'
+import { driverHomeFeatures } from '../data/driverHome'
 import driverHeroImg from '../assets/images/driver-hero.png'
 import RoleContact from '../components/home/RoleContact'
 import '../styles/roleHome.css'
@@ -41,6 +38,8 @@ export default function Home() {
 
   function handleFeedbackSubmit(event) {
     event.preventDefault()
+    // No backend inbox yet: hand the feedback to the user's email app.
+    window.location.href = `mailto:foodloop@gmail.com?subject=${encodeURIComponent('[FoodLoop] Driver feedback')}&body=${encodeURIComponent(feedback)}`
     setFeedback('')
     setFeedbackSent(true)
     setTimeout(() => setFeedbackSent(false), 2500)
@@ -56,8 +55,8 @@ export default function Home() {
             <span> Maximum Impact</span>
           </h1>
           <p>
-            Access a reliable stream of high-quality nutrition to serve your
-            community and reduce operational costs.
+            See the pickups receivers have claimed near you, follow the route map
+            and mark each delivery complete.
           </p>
           <div className="role-home__actions">
             <Link to="/delivery" className="role-home__cta">
@@ -67,14 +66,6 @@ export default function Home() {
               My Pickups
             </Link>
           </div>
-          <div className="role-home__proof">
-            <div className="role-home__avatars" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
-            <p>1.2M+ meals diverted from landfills</p>
-          </div>
         </div>
 
         <div className="role-home__visual-card">
@@ -82,7 +73,7 @@ export default function Home() {
             src={driverHeroImg}
             alt="FoodLoop volunteer delivering surplus meals to the community"
           />
-          <div className="role-home__badge">Live route ready</div>
+          <div className="role-home__badge">Route map ready</div>
         </div>
       </section>
 
@@ -90,7 +81,7 @@ export default function Home() {
         <div className="fl-section-head">
           <p className="role-home__eyebrow">Driver Tools</p>
           <h2>Navigate &amp; Claim</h2>
-          <p>Advanced tools for the modern surplus hero</p>
+          <p>Everything you need for each pickup</p>
         </div>
         <div className="role-home__feature-grid">
           {driverHomeFeatures.map((feature) => (
@@ -117,37 +108,11 @@ export default function Home() {
           />
           <div className="role-home__feedback-actions">
             {feedbackSent && (
-              <span className="role-home__toast">Thanks for the feedback!</span>
+              <span className="role-home__toast">Your email app should open with your feedback ready to send.</span>
             )}
             <button type="submit">Send</button>
           </div>
         </form>
-      </section>
-
-      <section className="page">
-        <div className="fl-section-head">
-          <h2>Achievements &amp; Milestone Rewards</h2>
-          <p>Unlock prestige as you bridge the food gap</p>
-        </div>
-        <div className="role-home__reward-grid">
-          {driverRewardTiers.map((tier) => (
-            <article
-              key={tier.id}
-              className={`role-reward-card${tier.popular ? ' is-popular' : ''}`}
-            >
-              {tier.popular && (
-                <span className="role-reward-card__tag">Most Popular</span>
-              )}
-              <h3>{tier.name}</h3>
-              <p className="role-reward-card__req">{tier.requirement}</p>
-              <ul>
-                {tier.perks.map((perk) => (
-                  <li key={perk}>{perk}</li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
       </section>
 
       <RoleContact
