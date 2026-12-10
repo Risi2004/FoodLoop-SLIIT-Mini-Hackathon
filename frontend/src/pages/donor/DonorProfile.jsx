@@ -1,20 +1,31 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import axios from '../../api/axiosInstance'
 import { useAuth } from '../../context/AuthContext'
 import './DonorProfile.css'
 
-const verification = [
-  { id: 'biz', title: 'Business Verified', detail: 'Kitchen / storefront confirmed' },
-  { id: 'fssai', title: 'License on File', detail: 'Food safety documents reviewed' },
-]
-
-const badges = [
-  { id: 'first', label: 'First Gift' },
-  { id: 'gold', label: 'Gold Donor' },
-  { id: 'impact', label: 'Impact Maker' },
-]
-
 export default function DonorProfile() {
   const { user } = useAuth()
+  const [donations, setDonations] = useState(null)
+
+  useEffect(() => {
+    let active = true
+    axios
+      .get('/donations/mine')
+      .then((res) => {
+        if (active) setDonations(Array.isArray(res.data) ? res.data : [])
+      })
+      .catch(() => {
+        if (active) setDonations([])
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const countWith = (status) =>
+    donations ? donations.filter((d) => (d.status || 'active') === status).length : '—'
+  const totalPosted = donations ? donations.length : '—'
 
   const stored = (() => {
     try {
@@ -53,28 +64,6 @@ export default function DonorProfile() {
               </Link>
             </div>
           </div>
-
-          <aside className="donor-profile__verification">
-            <h2>Verification</h2>
-            <div className="donor-profile__verification-list">
-              {verification.map((item) => (
-                <article key={item.id} className="donor-profile__verification-card">
-                  <span className="donor-profile__check" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="16" height="16">
-                      <path
-                        fill="currentColor"
-                        d="M9.5 16.2 5.8 12.5l1.4-1.4 2.3 2.3 5.8-5.8 1.4 1.4Z"
-                      />
-                    </svg>
-                  </span>
-                  <div>
-                    <strong>{item.title}</strong>
-                    <p>{item.detail}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </aside>
         </section>
 
         <div className="donor-profile__layout">
@@ -100,59 +89,35 @@ export default function DonorProfile() {
                 </div>
               </dl>
             </article>
-
-            <article className="donor-profile__badges-card">
-              <h2>Achievements & Badges</h2>
-              <div className="donor-profile__badges">
-                {badges.map((badge) => (
-                  <div key={badge.id} className="donor-profile__badge">
-                    <span className="donor-profile__badge-icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" width="22" height="22">
-                        <path
-                          fill="currentColor"
-                          d="m12 2 2.9 6.3L22 9.3l-5 4.9 1.2 7-6.2-3.3L5.8 21 7 14.2 2 9.3l7.1-1L12 2Z"
-                        />
-                      </svg>
-                    </span>
-                    <span>{badge.label}</span>
-                  </div>
-                ))}
-              </div>
-            </article>
           </aside>
 
           <div className="donor-profile__main">
             <div className="donor-profile__stats">
               <article className="donor-stat-card">
                 <span>Donations Posted</span>
-                <strong>12</strong>
-                <em>+3 this month</em>
+                <strong>{totalPosted}</strong>
+                <em>All time</em>
               </article>
               <article className="donor-stat-card">
-                <span>Meals Diverted</span>
-                <strong>480</strong>
-                <em>+18% impact</em>
+                <span>Fully Claimed</span>
+                <strong>{countWith('fulfilled')}</strong>
+                <em>Every portion claimed</em>
               </article>
               <article className="donor-stat-card">
                 <span>Active Listings</span>
-                <strong>3</strong>
-                <em>Ready for pickup</em>
+                <strong>{countWith('active')}</strong>
+                <em>Open for claims</em>
               </article>
             </div>
 
             <section className="donor-profile__impact">
               <div className="donor-profile__impact-head">
-                <h2>Impact Snapshot</h2>
+                <h2>Your Donations</h2>
                 <Link to="/donor/donations">View donations</Link>
               </div>
               <p>
-                Keep posting surplus to unlock Gold and Centurion donor rewards. Your next
-                milestone is 100 verified donations.
+                See each donation's status and how much is still left to claim.
               </p>
-              <div className="donor-profile__impact-bar" aria-hidden="true">
-                <div style={{ width: '48%' }} />
-              </div>
-              <p className="donor-profile__impact-meta">48 / 100 toward Gold Donor</p>
             </section>
           </div>
         </div>

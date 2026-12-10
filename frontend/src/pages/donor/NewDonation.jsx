@@ -76,18 +76,8 @@ export default function NewDonation() {
           <h1>
             New <span>donation</span>
           </h1>
-          <p>Upload surplus details and let FoodLoop prepare your listing.</p>
+          <p>Fill in the surplus details to post your listing.</p>
         </header>
-
-        <div className="new-donation__progress">
-          <div className="new-donation__progress-meta">
-            <span>Profile completion</span>
-            <strong>8/10 Completed</strong>
-          </div>
-          <div className="new-donation__progress-track" aria-hidden="true">
-            <div className="new-donation__progress-fill" style={{ width: '80%' }} />
-          </div>
-        </div>
 
         <div className="new-donation__layout">
           <aside className="new-donation__upload">
@@ -112,10 +102,10 @@ export default function NewDonation() {
             </label>
 
             <div className="new-donation__ai-banner">
-              <span className="new-donation__ai-badge">AI Analysis</span>
+              <span className="new-donation__ai-badge">Note</span>
               <p>
-                Detected ready-to-donate surplus with <strong>98% confidence</strong>.
-                Review suggested fields on the right.
+                Photos are for your reference only and are not saved with the
+                listing yet. Describe the food in the form on the right.
               </p>
             </div>
           </aside>

@@ -271,13 +271,13 @@ export default function FindFood() {
               />
             </svg>
             <span>
-              Current Location: <strong>Gampaha, Sri Lanka</strong>
+              Showing <strong>all active listings</strong>
             </span>
           </div>
           <div className="find-food__map-canvas">
             <img
               src={findFoodMapImg}
-              alt="Map view of surplus pickup areas near Gampaha"
+              alt="Illustrative map of surplus pickup areas"
               className="find-food__map-image"
             />
             <div className="find-food__map-pins">
