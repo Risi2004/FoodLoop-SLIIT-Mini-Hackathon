@@ -75,21 +75,26 @@ export default function FindFood() {
   const [filter, setFilter] = useState('All')
   const [selectedDonation, setSelectedDonation] = useState(null)
 
-  async function fetchDonations() {
-    setLoading(true)
-    setError('')
-    try {
-      const res = await getActiveDonations()
-      setDonations(Array.isArray(res.data) ? res.data : [])
-    } catch (err) {
-      setError(err.response?.data?.error || err.message || 'Failed to load donations')
-    } finally {
-      setLoading(false)
-    }
-  }
+  // Time the list was loaded; "Expiring soon" is measured from it.
+  const [loadedAt, setLoadedAt] = useState(0)
 
   useEffect(() => {
-    fetchDonations()
+    let active = true
+    getActiveDonations()
+      .then((res) => {
+        if (!active) return
+        setDonations(Array.isArray(res.data) ? res.data : [])
+        setLoadedAt(Date.now())
+      })
+      .catch((err) => {
+        if (active) setError(err.response?.data?.error || err.message || 'Failed to load donations')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
   const filtered = useMemo(() => {
@@ -105,7 +110,7 @@ export default function FindFood() {
       if (filter === 'Expiring soon') {
         if (!donation.expiryDate) return false
         const days =
-          (new Date(donation.expiryDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
+          (new Date(donation.expiryDate).getTime() - loadedAt) / (1000 * 60 * 60 * 24)
         return days >= 0 && days <= 3
       }
       if (filter === 'Prepared meals') {
@@ -116,7 +121,7 @@ export default function FindFood() {
       }
       return true
     })
-  }, [donations, query, filter])
+  }, [donations, query, filter, loadedAt])
 
   const [activePinId, setActivePinId] = useState(null)
 
