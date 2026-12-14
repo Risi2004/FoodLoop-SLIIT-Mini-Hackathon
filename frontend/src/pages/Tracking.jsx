@@ -5,7 +5,7 @@ import {
   getTracking,
   updateDriverLocation,
 } from '../api/pickups'
-import { fetchOsrmRoute } from '../components/map/FoodLoopMap'
+import { fetchOsrmRoute } from '../components/map/routing'
 import TrackingMap from '../components/tracking/TrackingMap'
 import LiveJourney from '../components/tracking/LiveJourney'
 import ImpactProgress from '../components/pickups/ImpactProgress'

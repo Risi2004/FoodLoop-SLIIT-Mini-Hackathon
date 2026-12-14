@@ -1,4 +1,5 @@
-import FoodLoopMap, { DEMO_POINTS } from '../map/FoodLoopMap'
+import FoodLoopMap from '../map/FoodLoopMap'
+import { DEMO_POINTS } from '../map/routing'
 import './TrackingMap.css'
 
 function buildRoutePoints(pickup, liveDriver = null) {
