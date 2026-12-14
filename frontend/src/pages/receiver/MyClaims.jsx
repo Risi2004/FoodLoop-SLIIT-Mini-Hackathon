@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import './MyClaims.css'
 
@@ -15,11 +15,7 @@ function readClaims() {
 }
 
 export default function MyClaims() {
-  const [claims, setClaims] = useState([])
-
-  useEffect(() => {
-    setClaims(readClaims())
-  }, [])
+  const [claims] = useState(readClaims)
 
   return (
     <div className="my-claims">
