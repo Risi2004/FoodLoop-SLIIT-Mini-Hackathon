@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { Lightbulb, Box, Check, Link2, Bike, HeartHandshake } from 'lucide-react';
 import './VisionMission.css';

@@ -1,5 +1,4 @@
-import React from 'react';
-import { CheckCircle2, Sparkles, Scan, ArrowUpRight } from 'lucide-react';
+import { CheckCircle2, Sparkles, ArrowUpRight } from 'lucide-react';
 import heroImg from '../../assets/hero-kitchen.jpg';
 import './HeroSection.css';
 

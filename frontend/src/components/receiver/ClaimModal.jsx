@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 const ClaimModal = ({ donation, onConfirm, onCancel }) => {
   const [quantity, setQuantity] = useState(1);

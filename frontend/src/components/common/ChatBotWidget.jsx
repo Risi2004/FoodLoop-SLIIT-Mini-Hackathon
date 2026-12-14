@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Bot, X, Send, Sparkles, CheckCircle2 } from 'lucide-react';
+import { useState } from 'react';
+import { Bot, X, Send, Sparkles } from 'lucide-react';
 import './ChatBotWidget.css';
 
 export default function ChatBotWidget() {

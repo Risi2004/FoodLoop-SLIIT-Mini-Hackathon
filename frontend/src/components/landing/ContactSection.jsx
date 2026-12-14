@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Mail, MapPin, Send, CheckCircle } from 'lucide-react';
 import './ContactSection.css';
 

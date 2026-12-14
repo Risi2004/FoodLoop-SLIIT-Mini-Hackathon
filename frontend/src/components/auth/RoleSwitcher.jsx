@@ -1,4 +1,3 @@
-import React from 'react';
 import { Bike, Car, Truck } from 'lucide-react';
 import './RoleSwitcher.css';
 

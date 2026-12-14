@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { User, Camera, ArrowLeft, Package, CheckCircle2, AlertCircle } from 'lucide-react';
 import RoleSwitcher from '../components/auth/RoleSwitcher';
