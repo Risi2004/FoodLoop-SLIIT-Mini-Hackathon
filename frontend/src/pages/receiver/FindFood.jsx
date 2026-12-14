@@ -5,7 +5,7 @@ import findFoodMapImg from '../../assets/images/find-food-map.png'
 import './FindFood.css'
 
 const CLAIMS_KEY = 'foodloop_claims'
-const FILTERS = ['All', 'Nearby', 'Expiring soon', 'Prepared meals', 'Produce']
+const FILTERS = ['All', 'Expiring soon', 'Prepared meals', 'Produce']
 
 const AREA_CENTERS = [
   { label: 'Gampaha', lat: 7.084, lng: 80.01 },
@@ -106,7 +106,7 @@ export default function FindFood() {
       const matchesQuery = !q || name.includes(q) || donor.includes(q) || address.includes(q)
 
       if (!matchesQuery) return false
-      if (filter === 'All' || filter === 'Nearby') return true
+      if (filter === 'All') return true
       if (filter === 'Expiring soon') {
         if (!donation.expiryDate) return false
         const days =
