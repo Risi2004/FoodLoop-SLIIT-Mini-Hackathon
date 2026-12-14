@@ -1,39 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
-import { mergeReceiverProfile } from './ReceiverProfile'
+import { mergeReceiverProfile, readStoredUser } from '../../utils/profile'
 import './ReceiverProfileEdit.css'
-
-function readStoredUser() {
-  try {
-    const raw = localStorage.getItem('foodloop_user') || localStorage.getItem('user')
-    return raw ? JSON.parse(raw) : null
-  } catch {
-    return null
-  }
-}
 
 export default function ReceiverProfileEdit() {
   const navigate = useNavigate()
   const { user, login } = useAuth()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [form, setForm] = useState({
-    name: '',
-    email: '',
-    contactNo: '',
-    address: '',
-  })
-
-  useEffect(() => {
+  const [form, setForm] = useState(() => {
     const profile = mergeReceiverProfile(user)
-    setForm({
+    return {
       name: profile.name || '',
       email: profile.email || '',
       contactNo: profile.contactNo || '',
       address: profile.address || '',
-    })
-  }, [user])
+    }
+  })
 
   function handleChange(event) {
     const { name, value } = event.target

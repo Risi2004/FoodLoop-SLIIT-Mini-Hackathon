@@ -1,39 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import { readStoredUser } from '../../utils/profile'
 import './DonorEditProfile.css'
-
-function readStoredUser() {
-  try {
-    const raw = localStorage.getItem('foodloop_user') || localStorage.getItem('user')
-    return raw ? JSON.parse(raw) : null
-  } catch {
-    return null
-  }
-}
 
 export default function DonorEditProfile() {
   const navigate = useNavigate()
   const { user, login } = useAuth()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [form, setForm] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    address: '',
+  const [form, setForm] = useState(() => {
+    const profile = { ...readStoredUser(), ...user }
+    return {
+      name: profile.businessName || profile.name || '',
+      email: profile.email || '',
+      phone: profile.phone || profile.contactPhone || profile.contactNo || '',
+      address: profile.address || profile.kitchenAddress || '',
+    }
   })
-
-  useEffect(() => {
-    const stored = readStoredUser()
-    const profile = { ...stored, ...user }
-    setForm({
-      name: profile?.businessName || profile?.name || '',
-      email: profile?.email || '',
-      phone: profile?.phone || profile?.contactPhone || profile?.contactNo || '',
-      address: profile?.address || profile?.kitchenAddress || '',
-    })
-  }, [user])
 
   function handleChange(event) {
     const { name, value } = event.target
