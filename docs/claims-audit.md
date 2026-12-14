@@ -57,7 +57,6 @@ features can be built later and the copy restored.
 - **Contact details** (`foodloop@gmail.com`, Colombo) are unverified — confirm
   the inbox exists.
 - **Photo uploads** on New Donation are not sent anywhere.
-- `components/common/Footer.jsx` still has AI copy but is unused.
 
 ## Roadmap — build these before claiming them again
 

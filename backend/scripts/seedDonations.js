@@ -1,9 +1,8 @@
-// backend/seed.js
+// Adds sample donations to the first donor. Run: node scripts/seedDonations.js
 require('dotenv').config();
 const mongoose = require('mongoose');
-const Donation = require('./src/models/Donation');
-const Donor = require('./src/models/Donor');
-const User = require('./src/models/User');
+const Donation = require('../src/models/Donation');
+const Donor = require('../src/models/Donor');
 
 const sampleDonations = [
   {
@@ -40,7 +39,7 @@ const sampleDonations = [
 
 async function seed() {
   try {
-    await mongoose.connect(process.env.MONGO_URI);
+    await mongoose.connect(process.env.MONGODB_URI || process.env.MONGO_URI);
     console.log('Connected to MongoDB');
 
     // Find a donor
