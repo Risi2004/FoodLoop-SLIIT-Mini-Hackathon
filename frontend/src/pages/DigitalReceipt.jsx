@@ -10,10 +10,7 @@ export default function DigitalReceipt() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!id) {
-      setLoading(false)
-      return
-    }
+    if (!id) return undefined
 
     let active = true
     async function load() {
@@ -52,13 +49,13 @@ export default function DigitalReceipt() {
       pickupAddress: pickup.locationLabel || 'Pickup location',
       dropoffAddress: pickup.recipientLabel || 'Drop-off location',
       status: pickup.status === 'completed' ? 'Delivered' : pickup.status,
-      distanceKm: pickup.distanceKm || pickup.driver?.stats?.distanceKm || 2,
+      distanceKm: pickup.distanceKm,
       peopleFed,
       methaneSavedKg: Number(((pickup.weightKg || 1) * 0.05).toFixed(2)),
       vehicleType: pickup.driver?.vehicleType || 'scooter',
       vehicleNumber: pickup.driver?.vehicleNumber || '—',
     }
-  }, [pickup, id])
+  }, [pickup])
 
   function handlePrint() {
     window.print()
@@ -168,7 +165,7 @@ export default function DigitalReceipt() {
             <div className="digital-receipt__impact">
               <article>
                 <span>Distance Traveled</span>
-                <strong>{Number(receipt.distanceKm || 0).toFixed(1)} KM</strong>
+                <strong>{receipt.distanceKm ? `${Number(receipt.distanceKm).toFixed(1)} KM` : '—'}</strong>
               </article>
               <article>
                 <span>Est. People Fed</span>
