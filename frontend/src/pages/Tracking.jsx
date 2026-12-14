@@ -193,6 +193,9 @@ export default function Tracking() {
       if (tickId) clearInterval(tickId)
       if (watchId != null) navigator.geolocation.clearWatch(watchId)
     }
+    // Restart only for a new pickup or status. Every location update replaces
+    // `pickup`, and restarting on each one would drop the GPS watch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pickup?._id, pickup?.status])
 
   const driver = pickup?.driver || {}

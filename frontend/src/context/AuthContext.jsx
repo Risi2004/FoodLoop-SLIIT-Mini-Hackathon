@@ -37,4 +37,6 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
+// The hook lives beside its provider; fast refresh just reloads this file in full.
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);
