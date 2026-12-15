@@ -33,3 +33,11 @@
 .fl-layout--public .about-story-card h1 span {
   color: var(--fl-lime);
 }
+
+.fl-page-loading {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+  color: var(--fl-text-muted);
+  font-size: 0.95rem;
+}
