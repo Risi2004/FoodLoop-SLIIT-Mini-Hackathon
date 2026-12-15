@@ -8,21 +8,21 @@ export default function HeroSection() {
     <section id="home" className="hero">
       <div className="ui-container hero__intro">
         <h1 className="ui-display hero__title">
-          Turning Surplus Into
+          Surplus food, delivered
           <br />
-          <span className="ui-accent">Shared</span> Meals.
+          <span className="ui-accent">to people who need it.</span>
         </h1>
         <p className="ui-lead hero__lead">
-          FoodLoop connects food donors, community receivers and volunteer drivers, so
-          good food reaches a table instead of a bin.
+          Restaurants, bakeries and hotels list food they can’t sell. Community kitchens claim
+          it, and volunteer drivers deliver it.
         </p>
         <div className="hero__actions">
           <Link to="/signup/donor" className="ui-btn ui-btn--primary">
-            Donate surplus food
+            Donate food
             <ArrowRight size={16} strokeWidth={1.8} />
           </Link>
           <Link to="/signup/receiver" className="ui-btn ui-btn--ghost">
-            I need food for my community
+            Find food for your organisation
           </Link>
         </div>
       </div>

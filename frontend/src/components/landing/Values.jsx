@@ -4,23 +4,23 @@ import './Values.css'
 const VALUES = [
   {
     icon: Leaf,
-    title: 'Less Waste',
-    text: 'Make surplus easy to list before it’s thrown away.',
+    title: 'Less waste',
+    text: 'Listing food takes a few minutes, so less of it is thrown away.',
   },
   {
     icon: Route,
-    title: 'Smarter Routes',
-    text: 'Every claim becomes a pickup with a mapped route.',
+    title: 'Clear routes',
+    text: 'Drivers get a mapped route for every pickup.',
   },
   {
     icon: Users,
-    title: 'Stronger Communities',
-    text: 'Food stays local and reaches the people who need it.',
+    title: 'Community first',
+    text: 'Food goes to kitchens and NGOs that feed people every day.',
   },
   {
     icon: ReceiptText,
-    title: 'Clear Records',
-    text: 'Each delivery ends with a digital receipt.',
+    title: 'A record of each delivery',
+    text: 'Every completed delivery has a digital receipt.',
   },
 ]
 
@@ -30,13 +30,12 @@ export default function Values() {
       <div className="ui-container">
         <header className="ui-section-head">
           <h2 className="ui-h2">
-            A Simple Loop,
+            What we
             <br />
-            <span className="ui-accent">Built on Trust.</span>
+            <span className="ui-accent">care about.</span>
           </h2>
           <p className="ui-body">
-            We keep it practical: list, claim, deliver and record, with nothing in between that
-            slows good food down.
+            FoodLoop is deliberately simple. These are the things we try to get right.
           </p>
         </header>
 

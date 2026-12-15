@@ -8,14 +8,14 @@ import './RoleCards.css'
 const ROLES = [
   {
     to: '/signup/donor',
-    title: 'Food Donors',
+    title: 'Food donors',
     text: 'Restaurants, bakeries and hotels listing food they can’t sell.',
     image: donorImg,
     alt: 'Volunteers serving cooked food from trays at a street table',
   },
   {
     to: '/signup/receiver',
-    title: 'Community Receivers',
+    title: 'Community receivers',
     text: 'NGOs and kitchens claiming food for the people they serve.',
     image: receiverImg,
     alt: 'Children and a volunteer at a community centre',
@@ -23,8 +23,8 @@ const ROLES = [
   },
   {
     to: '/signup/driver',
-    title: 'Volunteer Drivers',
-    text: 'Collecting claimed food and delivering it by route map.',
+    title: 'Volunteer drivers',
+    text: 'Collecting claimed food and delivering it with a route map.',
     image: driverImg,
     alt: 'A volunteer handing a food box to a woman at her door',
   },
@@ -36,12 +36,12 @@ export default function RoleCards() {
       <div className="ui-container">
         <header className="ui-section-head">
           <h2 className="ui-h2">
-            One Platform for
+            Three ways
             <br />
-            <span className="ui-accent">Every Part of the Loop.</span>
+            <span className="ui-accent">to take part.</span>
           </h2>
           <p className="ui-body">
-            Sign up as the role you play. Each one gets its own home, tools and history.
+            Choose the role that fits you when you sign up. Each has its own pages and history.
           </p>
         </header>
 

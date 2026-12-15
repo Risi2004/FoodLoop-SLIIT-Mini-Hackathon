@@ -25,13 +25,13 @@ export default function ContactSection() {
       <div className="ui-container contact__grid">
         <div className="contact__intro">
           <h2 className="ui-h2">
-            Questions?
+            Questions or
             <br />
-            <span className="ui-accent">Let’s Talk.</span>
+            <span className="ui-accent">partnerships?</span>
           </h2>
           <p className="ui-body contact__text">
-            Want to partner with us, volunteer or list food for your business? Send a message and
-            it will open in your email app, ready to send.
+            Write to us about donating, volunteering or receiving food. The form opens your email
+            app with your message filled in.
           </p>
 
           <ul className="contact__details">
