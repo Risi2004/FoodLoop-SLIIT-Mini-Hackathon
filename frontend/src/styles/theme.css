@@ -1,0 +1,310 @@
+/* ==========================================================
+   FoodLoop UI theme: calm, natural, editorial.
+   Shared tokens and primitives; every page builds on these.
+   ========================================================== */
+
+:root {
+  /* Surfaces */
+  --ui-bg: #f8f8f5;
+  --ui-surface: #ffffff;
+  --ui-band: #f0f1ec;
+  --ui-tint: #e9ede4;
+
+  /* Text */
+  --ui-ink: #151815;
+  --ui-ink-2: #2f342f;
+  --ui-muted: #656c63;
+  --ui-faint: #8d948a;
+
+  /* Brand */
+  --ui-green: #46653f;
+  --ui-green-strong: #2f4a2f;
+  --ui-green-hover: #263d26;
+  --ui-green-soft: #e3eadd;
+
+  /* Lines */
+  --ui-line: #e3e5de;
+  --ui-line-strong: #cfd3c9;
+
+  /* Feedback */
+  --ui-danger: #b3412f;
+  --ui-danger-soft: #f6e4df;
+
+  /* Shape */
+  --ui-radius-sm: 10px;
+  --ui-radius: 16px;
+  --ui-radius-lg: 24px;
+  --ui-pill: 999px;
+
+  --ui-shadow-sm: 0 1px 2px rgba(21, 24, 21, 0.05);
+  --ui-shadow: 0 10px 30px -12px rgba(21, 24, 21, 0.18);
+
+  /* Type */
+  --ui-font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Layout */
+  --ui-container: 1200px;
+  --ui-gutter: clamp(20px, 4vw, 40px);
+  --ui-section: clamp(72px, 9vw, 120px);
+  --ui-nav-h: 72px;
+
+  --ui-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* ---------- Layout ---------- */
+
+.ui-container {
+  width: 100%;
+  max-width: calc(var(--ui-container) + var(--ui-gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--ui-gutter);
+}
+
+.ui-section {
+  padding-block: var(--ui-section);
+  scroll-margin-top: var(--ui-nav-h);
+}
+
+.ui-section--band {
+  background: var(--ui-band);
+}
+
+/* ---------- Type ---------- */
+
+.ui-page {
+  font-family: var(--ui-font);
+  color: var(--ui-ink);
+  background: var(--ui-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+.ui-page h1,
+.ui-page h2,
+.ui-page h3,
+.ui-page h4 {
+  font-family: var(--ui-font);
+  color: var(--ui-ink);
+}
+
+.ui-display {
+  font-size: clamp(2.25rem, 6vw, 4.75rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+}
+
+.ui-h2 {
+  font-size: clamp(2rem, 3.8vw, 3.1rem);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+}
+
+.ui-h3 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.ui-accent {
+  color: var(--ui-green);
+}
+
+.ui-lead {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: var(--ui-muted);
+}
+
+.ui-body {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--ui-muted);
+}
+
+.ui-small {
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--ui-muted);
+}
+
+.ui-eyebrow {
+  display: inline-block;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--ui-green);
+  margin: 0 0 16px;
+}
+
+/* Section header: title left, short note right */
+.ui-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  margin-bottom: clamp(36px, 5vw, 56px);
+}
+
+.ui-section-head .ui-body {
+  max-width: 340px;
+}
+
+@media (max-width: 760px) {
+  .ui-section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+}
+
+/* ---------- Buttons ---------- */
+
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 20px 0 22px;
+  border-radius: var(--ui-pill);
+  border: 1px solid transparent;
+  font-family: var(--ui-font);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ui-ease), border-color 0.2s var(--ui-ease),
+    color 0.2s var(--ui-ease), transform 0.2s var(--ui-ease);
+}
+
+.ui-btn svg {
+  transition: transform 0.2s var(--ui-ease);
+}
+
+.ui-btn:hover svg {
+  transform: translateX(2px);
+}
+
+.ui-btn:focus-visible {
+  outline: 2px solid var(--ui-green);
+  outline-offset: 3px;
+}
+
+.ui-btn--primary {
+  background: var(--ui-green-strong);
+  color: #fff;
+}
+
+.ui-btn--primary:hover {
+  background: var(--ui-green-hover);
+}
+
+.ui-btn--outline {
+  background: transparent;
+  color: var(--ui-ink);
+  border-color: var(--ui-line-strong);
+}
+
+.ui-btn--outline:hover {
+  border-color: var(--ui-ink);
+}
+
+.ui-btn--ghost {
+  background: transparent;
+  color: var(--ui-ink-2);
+  padding-inline: 12px;
+}
+
+.ui-btn--ghost:hover {
+  color: var(--ui-green);
+}
+
+.ui-btn--sm {
+  height: 38px;
+  padding: 0 16px 0 18px;
+  font-size: 0.8125rem;
+}
+
+.ui-btn--block {
+  width: 100%;
+}
+
+/* ---------- Forms ---------- */
+
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ui-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ui-ink-2);
+}
+
+.ui-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface);
+  font-family: var(--ui-font);
+  font-size: 0.9375rem;
+  color: var(--ui-ink);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+textarea.ui-input {
+  height: auto;
+  min-height: 120px;
+  padding: 12px 14px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+select.ui-input {
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23656c63' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+
+.ui-input::placeholder {
+  color: var(--ui-faint);
+}
+
+.ui-input:hover {
+  border-color: var(--ui-line-strong);
+}
+
+.ui-input:focus {
+  outline: none;
+  border-color: var(--ui-green);
+  box-shadow: 0 0 0 3px var(--ui-green-soft);
+}
+
+/* ---------- Cards ---------- */
+
+.ui-card {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+}
+
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-page *,
+  .ui-page *::before,
+  .ui-page *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
