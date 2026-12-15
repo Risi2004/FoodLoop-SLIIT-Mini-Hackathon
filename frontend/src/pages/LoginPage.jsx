@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Leaf, Eye, EyeOff, HeartHandshake, ArrowLeft, AlertCircle } from 'lucide-react';
 import authService from '../services/auth.service';
-import loginHeroImg from '../assets/images/login.png';
+import loginHeroImg from '../assets/images/login.webp';
 import './LoginPage.css';
 
 export default function LoginPage() {

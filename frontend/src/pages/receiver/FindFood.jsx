@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getActiveDonations, claimDonation } from '../../api/donationApi'
 import ClaimModal from '../../components/receiver/ClaimModal'
-import findFoodMapImg from '../../assets/images/find-food-map.png'
+import findFoodMapImg from '../../assets/images/find-food-map.webp'
 import './FindFood.css'
 
 const CLAIMS_KEY = 'foodloop_claims'

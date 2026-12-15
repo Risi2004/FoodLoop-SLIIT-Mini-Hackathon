@@ -5,9 +5,9 @@ import RoleSwitcher from '../components/auth/RoleSwitcher';
 import FileUploadField from '../components/auth/FileUploadField';
 import authService from '../services/auth.service';
 
-import donorHeroImg from '../assets/images/donor.png';
-import receiverHeroImg from '../assets/images/receiver.png';
-import driverHeroImg from '../assets/images/driver.png';
+import donorHeroImg from '../assets/images/donor.webp';
+import receiverHeroImg from '../assets/images/receiver.webp';
+import driverHeroImg from '../assets/images/driver.webp';
 
 import './SignupPage.css';
 

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { driverHomeFeatures } from '../data/driverHome'
-import driverHeroImg from '../assets/images/driver-hero.png'
+import driverHeroImg from '../assets/images/driver-hero.webp'
 import RoleContact from '../components/home/RoleContact'
 import '../styles/roleHome.css'
 

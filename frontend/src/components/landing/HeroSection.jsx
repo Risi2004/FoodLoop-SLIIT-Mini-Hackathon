@@ -1,5 +1,5 @@
 import { CheckCircle2, Sparkles, ArrowUpRight } from 'lucide-react';
-import heroImg from '../../assets/hero-kitchen.jpg';
+import heroImg from '../../assets/hero-kitchen.webp';
 import './HeroSection.css';
 
 export default function HeroSection() {

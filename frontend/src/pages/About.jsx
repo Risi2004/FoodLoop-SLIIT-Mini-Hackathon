@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
-import aboutEnvImg from '../assets/images/about-env.png'
-import aboutEconImg from '../assets/images/about-econ.png'
-import aboutSocialImg from '../assets/images/about-social.png'
+import aboutEnvImg from '../assets/images/about-env.webp'
+import aboutEconImg from '../assets/images/about-econ.webp'
+import aboutSocialImg from '../assets/images/about-social.webp'
 import './About.css'
 
 const PILLARS = [

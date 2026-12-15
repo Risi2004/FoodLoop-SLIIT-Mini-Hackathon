@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import donorHeroImg from '../../assets/images/donor-hero.png'
+import donorHeroImg from '../../assets/images/donor-hero.webp'
 import RoleContact from '../../components/home/RoleContact'
 import '../../styles/roleHome.css'
 
