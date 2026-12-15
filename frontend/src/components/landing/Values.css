@@ -1,0 +1,52 @@
+.values__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.value-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 56px;
+  min-height: 220px;
+  padding: 24px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-band);
+  transition: background-color 0.25s var(--ui-ease);
+}
+
+.value-card:hover {
+  background: var(--ui-tint);
+}
+
+.value-card__icon {
+  color: var(--ui-green);
+}
+
+.value-card__title {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-bottom: 6px;
+}
+
+@media (max-width: 960px) {
+  .values__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .values__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .value-card {
+    min-height: 0;
+    gap: 32px;
+  }
+}
