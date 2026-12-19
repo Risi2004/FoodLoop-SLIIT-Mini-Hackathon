@@ -1,166 +1,102 @@
-import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Leaf, Eye, EyeOff, HeartHandshake, ArrowLeft, AlertCircle } from 'lucide-react';
-import authService from '../services/auth.service';
-import loginHeroImg from '../assets/images/login.webp';
-import './LoginPage.css';
+import { useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { AlertCircle, Eye, EyeOff } from 'lucide-react'
+import AuthLayout from '../components/auth/AuthLayout'
+import authService from '../services/auth.service'
+import loginImg from '../assets/images/login.webp'
 
 export default function LoginPage() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [formData, setFormData] = useState({
-    identifier: '',
-    password: '',
-    rememberMe: false
-  });
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setErrorMessage('');
-    setLoading(true);
-
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setError('')
+    setLoading(true)
     try {
-      const result = await authService.login(formData.identifier, formData.password);
-      const role = result?.data?.user?.role || authService.getRole();
-      const from = location.state?.from?.pathname;
-      navigate(from || authService.getDashboardPath(role), { replace: true });
+      const result = await authService.login(email, password)
+      const role = result?.data?.user?.role || authService.getRole()
+      const from = location.state?.from?.pathname
+      navigate(from || authService.getDashboardPath(role), { replace: true })
     } catch (err) {
-      setErrorMessage(err.message || 'Login failed. Please check your credentials.');
+      setError(err.message || 'We couldn’t log you in. Check your email and password.')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   return (
-    <div className="auth-page-wrapper">
-      {/* Back to Home Button */}
-      <Link to="/" className="auth-back-home">
-        <ArrowLeft size={16} />
-        <span>Back to Home</span>
-      </Link>
+    <AuthLayout
+      image={loginImg}
+      imageAlt="A volunteer carrying a box of fresh produce and packed meals"
+      caption="Surplus food, delivered to people who need it."
+    >
+      <h1 className="auth-title">Log in</h1>
+      <p className="ui-body auth-sub">Welcome back. Log in to see your listings, claims or pickups.</p>
 
-      <div className="login-split-container">
-        {/* Left Form Section */}
-        <div className="login-form-side">
-          {/* Brand */}
-          <Link to="/" className="login-brand">
-            <div className="login-logo-ring">
-              <Leaf size={22} className="login-leaf-icon" />
-            </div>
-            <div className="login-brand-text">
-              <span className="brand-name">Food<span className="brand-green">Loop</span></span>
-              <span className="brand-slogan">Zero Waste. Infinite Impact</span>
-            </div>
-          </Link>
-
-          {/* Heading */}
-          <div className="login-heading-block">
-            <h1 className="login-title">Welcome Back</h1>
-            <p className="login-subtitle">Connect to minimize waste and maximize impact.</p>
+      <form className="auth-form" onSubmit={handleSubmit}>
+        {error && (
+          <div className="auth-error" role="alert">
+            <AlertCircle size={16} strokeWidth={1.8} />
+            <span>{error}</span>
           </div>
+        )}
 
-          {/* Green Form Card */}
-          <div className="login-card">
-            {errorMessage && (
-              <div className="auth-error-banner">
-                <AlertCircle size={18} className="error-banner-icon" />
-                <span>{errorMessage}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="login-form">
-              <div className="auth-field-group">
-                <label htmlFor="identifier">Email or Username</label>
-                <input 
-                  id="identifier"
-                  type="text"
-                  placeholder="Eg:-jjhon.John Doe@gmail.com"
-                  value={formData.identifier}
-                  onChange={(e) => setFormData({...formData, identifier: e.target.value})}
-                  required
-                />
-              </div>
-
-              <div className="auth-field-group">
-                <label htmlFor="password">Password</label>
-                <div className="password-input-wrap">
-                  <input 
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder="••••••••••••"
-                    value={formData.password}
-                    onChange={(e) => setFormData({...formData, password: e.target.value})}
-                    required
-                  />
-                  <button 
-                    type="button" 
-                    className="password-toggle-btn"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label="Toggle password visibility"
-                  >
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </div>
-              </div>
-
-              <div className="login-options-row">
-                <a href="#forgot" className="forgot-password-link">Forgot Password?</a>
-                <label className="remember-me-label">
-                  <input 
-                    type="checkbox"
-                    checked={formData.rememberMe}
-                    onChange={(e) => setFormData({...formData, rememberMe: e.target.checked})}
-                  />
-                  <span className="custom-checkbox"></span>
-                </label>
-              </div>
-
-              <button type="submit" className="login-submit-btn" disabled={loading}>
-                {loading ? 'Signing in...' : 'Login'}
-              </button>
-            </form>
-          </div>
-
-          {/* Signup Links */}
-          <div className="login-footer-links">
-            <span className="footer-prompt">Don't have an account?</span>
-            <div className="signup-role-links">
-              <span>Sign up as a </span>
-              <Link to="/signup/donor" className="role-link">Donor</Link>
-              <span>, </span>
-              <Link to="/signup/driver" className="role-link">Volunteer</Link>
-              <span> or </span>
-              <Link to="/signup/receiver" className="role-link">NGO</Link>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Hero Image Section */}
-        <div className="login-image-side">
-          <img 
-            src={loginHeroImg} 
-            alt="FoodLoop Volunteers Delivering Food" 
-            className="login-side-image"
+        <label className="ui-field">
+          <span className="ui-label">Email</span>
+          <input
+            className="ui-input"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
           />
-          <div className="login-image-overlay"></div>
+        </label>
 
-          {/* Testimonial / Impact Quote Box */}
-          <div className="login-quote-badge">
-            <div className="quote-icon-circle">
-              <HeartHandshake size={22} className="quote-icon" />
-            </div>
-            <div className="quote-text-block">
-              <p className="quote-body">
-                "Every surplus meal that reaches a table <span className="quote-highlight">instead of a bin</span> is a win for the <span className="quote-highlight">whole community</span>."
-              </p>
-              <span className="quote-author">— The FoodLoop Mission</span>
-            </div>
+        <div className="ui-field">
+          <div className="auth-label-row">
+            <label className="ui-label" htmlFor="login-password">
+              Password
+            </label>
+            <Link to="/contact" className="auth-link">
+              Forgot password?
+            </Link>
+          </div>
+          <div className="auth-password">
+            <input
+              id="login-password"
+              className="ui-input"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((value) => !value)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+              {showPassword ? <EyeOff size={17} strokeWidth={1.8} /> : <Eye size={17} strokeWidth={1.8} />}
+            </button>
           </div>
         </div>
-      </div>
-    </div>
-  );
+
+        <button type="submit" className="ui-btn ui-btn--primary ui-btn--block auth-submit" disabled={loading}>
+          {loading ? 'Logging in…' : 'Log in'}
+        </button>
+      </form>
+
+      <p className="auth-alt">
+        New to FoodLoop? Sign up as a <Link to="/signup/donor">donor</Link>,{' '}
+        <Link to="/signup/receiver">receiver</Link> or <Link to="/signup/driver">driver</Link>.
+      </p>
+    </AuthLayout>
+  )
 }
