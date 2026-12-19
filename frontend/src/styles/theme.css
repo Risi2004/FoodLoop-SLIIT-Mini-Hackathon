@@ -298,6 +298,43 @@ select.ui-input {
   border-radius: var(--ui-radius);
 }
 
+/* ---------- Long-form text (policies, notes) ---------- */
+
+.ui-prose {
+  max-width: 680px;
+  font-size: 1rem;
+  line-height: 1.75;
+  color: var(--ui-ink-2);
+}
+
+.ui-prose > * + * {
+  margin-top: 1em;
+}
+
+.ui-prose h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--ui-ink);
+  margin-top: 2.2em;
+}
+
+.ui-prose h2 + p {
+  margin-top: 0.6em;
+}
+
+.ui-prose a {
+  color: var(--ui-green);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Public pages sit under the fixed navbar */
+.ui-under-nav {
+  padding-top: var(--ui-nav-h);
+}
+
 /* ---------- Motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {

@@ -26,9 +26,9 @@ export default function SmartLayout() {
   }
 
   return (
-    <div className="fl-layout fl-layout--public">
+    <div className="fl-layout ui-page">
       <Navbar />
-      <main className="fl-layout__main">
+      <main className="fl-layout__main ui-under-nav">
         <PageOutlet />
       </main>
       <Footer />
