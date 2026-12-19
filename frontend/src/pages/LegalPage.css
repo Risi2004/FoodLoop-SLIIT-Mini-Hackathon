@@ -1,0 +1,7 @@
+.legal-page {
+  padding-bottom: var(--ui-section);
+}
+
+.legal-page .page-header {
+  padding-bottom: 32px;
+}
