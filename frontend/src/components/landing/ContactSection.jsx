@@ -5,7 +5,9 @@ import './ContactSection.css'
 const CONTACT_EMAIL = 'foodloop@gmail.com'
 const EMPTY_FORM = { name: '', email: '', subject: 'General question', message: '' }
 
-export default function ContactSection() {
+/** Contact form. `asPage` makes it the main heading of the Contact page. */
+export default function ContactSection({ asPage = false }) {
+  const Heading = asPage ? 'h1' : 'h2'
   const [form, setForm] = useState(EMPTY_FORM)
   const [opened, setOpened] = useState(false)
 
@@ -21,14 +23,17 @@ export default function ContactSection() {
   }
 
   return (
-    <section id="contact" className="ui-section ui-section--band contact">
+    <section
+      id="contact"
+      className={`ui-section contact${asPage ? ' contact--page' : ' ui-section--band'}`}
+    >
       <div className="ui-container contact__grid">
         <div className="contact__intro">
-          <h2 className="ui-h2">
+          <Heading className={asPage ? 'ui-display contact__title' : 'ui-h2'}>
             Questions or
             <br />
             <span className="ui-accent">partnerships?</span>
-          </h2>
+          </Heading>
           <p className="ui-body contact__text">
             Write to us about donating, volunteering or receiving food. The form opens your email
             app with your message filled in.

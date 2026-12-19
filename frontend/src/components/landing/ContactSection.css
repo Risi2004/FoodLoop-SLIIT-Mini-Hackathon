@@ -9,6 +9,14 @@
   max-width: 420px;
 }
 
+.contact--page {
+  padding-top: clamp(48px, 7vw, 96px);
+}
+
+.contact .contact__title {
+  font-size: clamp(2.25rem, 4vw, 3.25rem);
+}
+
 .contact__text {
   margin-top: 24px;
 }
