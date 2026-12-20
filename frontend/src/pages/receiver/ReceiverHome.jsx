@@ -1,117 +1,181 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import receiverHeroImg from '../../assets/images/receiver.webp'
-import RoleContact from '../../components/home/RoleContact'
-import '../../styles/roleHome.css'
+import { AlertCircle, ArrowRight, CalendarDays, Search, Store, UtensilsCrossed } from 'lucide-react'
+import AppHead from '../../components/ui/AppHead'
+import EmptyState from '../../components/ui/EmptyState'
+import { getActiveDonations } from '../../api/donationApi'
+import { useAuth } from '../../context/AuthContext'
+import { readClaims } from '../../utils/claims'
+import { expiryLabel, formatDate } from '../../utils/donations'
+import { displayNameOf, readStoredUser } from '../../utils/profile'
+import './ReceiverHome.css'
 
-const features = [
-  {
-    id: 'find',
-    title: 'Nearby Surplus Discovery',
-    description:
-      'Browse active, unexpired listings and see how much of each is still available.',
-  },
-  {
-    id: 'claim',
-    title: 'One-Tap Claims',
-    description:
-      'Claim just the quantity your community needs, and a volunteer driver delivers it to you.',
-  },
-  {
-    id: 'impact',
-        title: 'Your Claims',
-    description:
-      'Keep a list on this device of what you have claimed and how much.',
-  },
-]
+const DAY = 24 * 60 * 60 * 1000
 
 export default function ReceiverHome() {
-  const [feedback, setFeedback] = useState('')
-  const [sent, setSent] = useState(false)
+  const { user } = useAuth()
+  const name = displayNameOf({ ...readStoredUser(), ...user })
+  const [claims] = useState(readClaims)
+  const [state, setState] = useState({ donations: [], loading: true, error: '', loadedAt: 0 })
 
-  function handleFeedbackSubmit(event) {
-    event.preventDefault()
-    // No backend inbox yet: hand the feedback to the user's email app.
-    window.location.href = `mailto:foodloop@gmail.com?subject=${encodeURIComponent('[FoodLoop] Receiver feedback')}&body=${encodeURIComponent(feedback)}`
-    setFeedback('')
-    setSent(true)
-    window.setTimeout(() => setSent(false), 2500)
-  }
+  useEffect(() => {
+    let active = true
+    getActiveDonations()
+      .then((res) => {
+        if (active) {
+          setState({
+            donations: Array.isArray(res.data) ? res.data : [],
+            loading: false,
+            error: '',
+            loadedAt: Date.now(),
+          })
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setState({
+            donations: [],
+            loading: false,
+            error: err.response?.data?.error || 'We couldn’t load available food. Try again in a moment.',
+            loadedAt: Date.now(),
+          })
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const { donations, loading, error, loadedAt } = state
+  const soon = donations.filter(
+    (d) => d.expiryDate && new Date(d.expiryDate).getTime() - loadedAt <= 2 * DAY
+  ).length
+  const show = (n) => (loading || error ? '–' : n)
 
   return (
-    <div className="role-home">
-      <section className="page role-home__hero">
-        <div className="role-home__copy fl-hero-on-dark">
-          <p className="role-home__kicker">Receiver Hub</p>
-          <h1>Empowering Communities through Nutritious Surplus</h1>
-          <p>
-            Find active surplus listings nearby and claim what your community needs.
-            Volunteer drivers bring it to you.
-          </p>
-          <div className="role-home__actions">
-            <Link to="/receiver/find" className="role-home__cta">
-              Claim Food
+    <div className="app-page receiver-home">
+      <div className="ui-container">
+        <AppHead
+          title={`Hello, ${name}`}
+          subtitle="Here’s what’s available to claim today."
+          actions={
+            <Link to="/receiver/find" className="ui-btn ui-btn--primary">
+              <Search size={16} strokeWidth={1.8} />
+              Find food
             </Link>
-            <Link to="/receiver/claims" className="role-home__cta-ghost">
-              My Claims
-            </Link>
+          }
+        />
+
+        <div className="app-stats receiver-home__stats">
+          <div className="app-stat">
+            <span className="app-stat__label">Available now</span>
+            <strong className="app-stat__value">{show(donations.length)}</strong>
+            <span className="app-stat__note">Open listings</span>
+          </div>
+          <div className="app-stat">
+            <span className="app-stat__label">Expiring soon</span>
+            <strong className="app-stat__value">{show(soon)}</strong>
+            <span className="app-stat__note">Within two days</span>
+          </div>
+          <div className="app-stat">
+            <span className="app-stat__label">Your claims</span>
+            <strong className="app-stat__value">{claims.length}</strong>
+            <span className="app-stat__note">Made on this device</span>
           </div>
         </div>
 
-        <div className="role-home__visual-card">
-          <img
-            src={receiverHeroImg}
-            alt="Community receiver reviewing available surplus listings"
-          />
-          <div className="role-home__badge">Ready to claim</div>
-        </div>
-      </section>
+        <div className="receiver-home__grid">
+          <section className="app-panel">
+            <div className="app-panel__head">
+              <h2 className="app-panel__title">Newest listings</h2>
+              {donations.length > 0 && (
+                <Link to="/receiver/find" className="app-panel__link">
+                  See all
+                </Link>
+              )}
+            </div>
 
-      <section className="page">
-        <div className="fl-section-head">
-          <p className="role-home__eyebrow">Receiver Tools</p>
-          <h2>Find, Claim &amp; Measure</h2>
-          <p>Everything your kitchen needs to turn surplus into meals</p>
-        </div>
-        <div className="role-home__feature-grid">
-          {features.map((feature) => (
-            <article key={feature.id} className="role-feature-card">
-              <span className="role-feature-card__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="22" height="22">
-                  <path
-                    fill="currentColor"
-                    d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5Zm-1 14-4-4 1.4-1.4L11 13.2l4.6-4.6L17 10Z"
-                  />
-                </svg>
-              </span>
-              <h3>{feature.title}</h3>
-              <p>{feature.description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
+            {loading && (
+              <div className="receiver-home__loading">
+                <div className="ui-skeleton" />
+                <div className="ui-skeleton" />
+                <div className="ui-skeleton" />
+              </div>
+            )}
 
-      <section className="page role-home__feedback">
-        <h2>Tell us what you think about FoodLoop</h2>
-        <form className="role-home__feedback-form" onSubmit={handleFeedbackSubmit}>
-          <textarea
-            value={feedback}
-            onChange={(event) => setFeedback(event.target.value)}
-            placeholder="What worked well on your last claim?"
-            rows={5}
-            required
-          />
-          <div className="role-home__feedback-actions">
-            {sent && <span className="role-home__toast">Your email app should open with your feedback ready to send.</span>}
-            <button type="submit">Send</button>
-          </div>
-        </form>
-      </section>
+            {!loading && error && (
+              <div className="ui-alert ui-alert--danger" role="alert">
+                <AlertCircle size={16} strokeWidth={1.8} />
+                <span>{error}</span>
+              </div>
+            )}
 
-      <RoleContact
-        blurb="Questions about claims, partnerships, or volunteering? Reach out and we'll get back to you."
-        subjects={['General Inquiry', 'Claim Support', 'Partnership']}
-      />
+            {!loading && !error && donations.length === 0 && (
+              <EmptyState
+                icon={UtensilsCrossed}
+                title="No food available right now"
+                text="Donors post surplus through the day. Check back a little later."
+              />
+            )}
+
+            {!loading && donations.length > 0 && (
+              <ul className="receiver-home__list">
+                {donations.slice(0, 5).map((donation) => (
+                  <li key={donation._id}>
+                    <div>
+                      <h3>{donation.foodName}</h3>
+                      <p>
+                        <span>
+                          <Store size={13} strokeWidth={1.7} aria-hidden="true" />
+                          {donation.donorId?.businessName || 'Community donor'}
+                        </span>
+                        <span>
+                          <CalendarDays size={13} strokeWidth={1.7} aria-hidden="true" />
+                          {expiryLabel(donation.expiryDate, loadedAt)}
+                        </span>
+                      </p>
+                    </div>
+                    <span className="receiver-home__qty">
+                      <strong>{donation.remainingQuantity}</strong> {donation.unit}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <aside className="app-panel">
+            <div className="app-panel__head">
+              <h2 className="app-panel__title">Your recent claims</h2>
+              {claims.length > 0 && (
+                <Link to="/receiver/claims" className="app-panel__link">
+                  View all
+                </Link>
+              )}
+            </div>
+            {claims.length === 0 ? (
+              <div className="receiver-home__no-claims">
+                <p className="ui-body">You haven’t claimed anything yet.</p>
+                <Link to="/receiver/find" className="ui-btn ui-btn--outline ui-btn--sm">
+                  Browse food
+                  <ArrowRight size={15} strokeWidth={1.8} />
+                </Link>
+              </div>
+            ) : (
+              <ul className="receiver-home__claims">
+                {claims.slice(0, 4).map((claim, i) => (
+                  <li key={`${claim.id}-${claim.at}-${i}`}>
+                    <span className="receiver-home__claim-name">{claim.foodName}</span>
+                    <span className="ui-small">
+                      {claim.quantity} {claim.unit || ''} · {formatDate(claim.at)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </aside>
+        </div>
+      </div>
     </div>
   )
 }
