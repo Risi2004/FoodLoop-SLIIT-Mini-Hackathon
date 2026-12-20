@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { AlertCircle, Info } from 'lucide-react'
+import AppHead from '../../components/ui/AppHead'
 import { useAuth } from '../../context/AuthContext'
 import { mergeReceiverProfile, readStoredUser } from '../../utils/profile'
-import './ReceiverProfileEdit.css'
 
 export default function ReceiverProfileEdit() {
   const navigate = useNavigate()
   const { user, login } = useAuth()
-  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [form, setForm] = useState(() => {
     const profile = mergeReceiverProfile(user)
@@ -24,9 +24,9 @@ export default function ReceiverProfileEdit() {
     setForm((prev) => ({ ...prev, [name]: value }))
   }
 
+  // There is no profile endpoint on the server yet, so changes are kept in this browser.
   function handleSubmit(event) {
     event.preventDefault()
-    setSaving(true)
     setError('')
 
     try {
@@ -47,75 +47,87 @@ export default function ReceiverProfileEdit() {
       localStorage.setItem('foodloop_user', JSON.stringify(updated))
       localStorage.setItem('user', JSON.stringify(updated))
 
-      const token =
-        localStorage.getItem('foodloop_token') || localStorage.getItem('token') || ''
+      const token = localStorage.getItem('foodloop_token') || localStorage.getItem('token') || ''
       if (token && login) {
         login(token, updated)
       }
 
       navigate('/receiver/profile')
     } catch {
-      setError('Failed to save profile locally')
-    } finally {
-      setSaving(false)
+      setError('We couldn’t save your changes. Try again.')
     }
   }
 
   return (
-    <div className="receiver-profile-edit">
-      <div className="page receiver-profile-edit__inner">
-        <header className="receiver-profile-edit__intro fl-hero-on-dark">
-          <h1>
-            Edit <span>Profile</span>
-          </h1>
-          <p>Manage your public profile and personal preferences.</p>
-        </header>
+    <div className="app-page app-page--narrow">
+      <div className="ui-container">
+        <AppHead title="Edit profile" back={{ to: '/receiver/profile', label: 'Profile' }} />
 
-        {error && <p className="receiver-profile-edit__error">{error}</p>}
-
-        <form className="receiver-profile-edit__form" onSubmit={handleSubmit}>
-          <label>
-            <span>Organization / name</span>
-            <input name="name" value={form.name} onChange={handleChange} required />
-          </label>
-          <label>
-            <span>Email</span>
+        <form className="app-panel ui-form-grid" onSubmit={handleSubmit}>
+          <label className="ui-field">
+            <span className="ui-label">Organisation name</span>
             <input
-              type="email"
-              name="email"
-              value={form.email}
+              className="ui-input"
+              name="name"
+              value={form.name}
               onChange={handleChange}
+              autoComplete="organization"
               required
             />
           </label>
-          <label>
-            <span>Contact number</span>
-            <input
-              name="contactNo"
-              value={form.contactNo}
-              onChange={handleChange}
-            />
-          </label>
-          <label>
-            <span>Address</span>
+
+          <div className="ui-form-row">
+            <label className="ui-field">
+              <span className="ui-label">Email</span>
+              <input className="ui-input" type="email" name="email" value={form.email} readOnly />
+              <span className="ui-hint">Used to sign in, so it can’t be changed here.</span>
+            </label>
+
+            <label className="ui-field">
+              <span className="ui-label">Phone</span>
+              <input
+                className="ui-input"
+                type="tel"
+                name="contactNo"
+                value={form.contactNo}
+                onChange={handleChange}
+                autoComplete="tel"
+                placeholder="+94 …"
+              />
+            </label>
+          </div>
+
+          <label className="ui-field">
+            <span className="ui-label">Delivery address</span>
             <textarea
+              className="ui-input"
               name="address"
-              rows={4}
+              rows={3}
               value={form.address}
               onChange={handleChange}
+              autoComplete="street-address"
+              placeholder="Where drivers should bring claimed food"
             />
           </label>
 
-          <div className="receiver-profile-edit__actions">
-            <button
-              type="button"
-              className="receiver-profile-edit__cancel"
-              onClick={() => navigate('/receiver/profile')}
-            >
+          <div className="ui-alert">
+            <Info size={16} strokeWidth={1.8} />
+            <span>These details are saved in this browser only.</span>
+          </div>
+
+          {error && (
+            <div className="ui-alert ui-alert--danger" role="alert">
+              <AlertCircle size={16} strokeWidth={1.8} />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <div className="app-form-actions">
+            <Link to="/receiver/profile" className="ui-btn ui-btn--outline">
               Cancel
-            </button>
-            <button type="submit" className="btn-lime" disabled={saving}>
-              {saving ? 'Saving...' : 'Save'}
+            </Link>
+            <button type="submit" className="ui-btn ui-btn--primary">
+              Save changes
             </button>
           </div>
         </form>
