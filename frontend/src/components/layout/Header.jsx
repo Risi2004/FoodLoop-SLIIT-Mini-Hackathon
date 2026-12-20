@@ -1,84 +1,163 @@
-import { NavLink, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Bell, ChevronDown, LogOut, Menu, User, X } from 'lucide-react'
 import Logo from '../Logo'
 import authService from '../../services/auth.service'
 import { getRoleConfig } from '../../config/navConfig'
 import './Header.css'
 
-export default function Header({ role = 'DRIVER' }) {
-  const navigate = useNavigate()
-  const config = getRoleConfig(role)
-  const user = authService.getUser()
-  const displayName =
-    user?.driverName ||
+function displayNameOf(user) {
+  return (
     user?.businessName ||
     user?.receiverName ||
+    user?.driverName ||
     user?.name ||
-    user?.email ||
-    'User_Name'
+    user?.email?.split('@')[0] ||
+    'Your account'
+  )
+}
+
+function initialsOf(name) {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'FL'
+}
+
+/** Top bar for signed-in pages: role navigation and an account menu. */
+export default function Header({ role = 'DRIVER' }) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const config = getRoleConfig(role)
+  const name = displayNameOf(authService.getUser())
+
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const menuRef = useRef(null)
+
+  // Close both menus whenever the page changes
+  const [lastPath, setLastPath] = useState(location.pathname)
+  if (lastPath !== location.pathname) {
+    setLastPath(location.pathname)
+    setMenuOpen(false)
+    setDrawerOpen(false)
+  }
+
+  useEffect(() => {
+    if (!menuOpen) return undefined
+    const onPointer = (event) => {
+      if (!menuRef.current?.contains(event.target)) setMenuOpen(false)
+    }
+    const onKey = (event) => event.key === 'Escape' && setMenuOpen(false)
+    document.addEventListener('pointerdown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [menuOpen])
 
   async function handleLogout() {
     await authService.logout()
     navigate('/login', { replace: true })
   }
 
-  return (
-    <header className="fl-header">
-      <div className="fl-header__inner">
-        <NavLink to={config.home} className="fl-header__brand" aria-label="FoodLoop home">
-          <Logo />
-        </NavLink>
+  const linkClass = (base) => ({ isActive }) => `${base}${isActive ? ' is-active' : ''}`
 
-        <nav className="fl-header__nav" aria-label="Main">
+  return (
+    <header className="app-header">
+      <div className="ui-container app-header__bar">
+        <Link to={config.home} className="app-header__brand" aria-label="FoodLoop home">
+          <Logo compact />
+        </Link>
+
+        <nav className="app-header__nav" aria-label="Main">
           {config.nav.map(({ to, label, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                `fl-header__link${isActive ? ' is-active' : ''}`
-              }
-            >
+            <NavLink key={to} to={to} end={end} className={linkClass('app-header__link')}>
               {label}
             </NavLink>
           ))}
         </nav>
 
-        <div className="fl-header__actions">
+        <div className="app-header__actions">
           <NavLink
             to={config.notifications}
-            className="fl-header__icon-btn"
+            className={linkClass('app-header__icon')}
             aria-label="Notifications"
           >
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-              <path
-                fill="currentColor"
-                d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm8-6V11a8 8 0 1 0-16 0v5l-2 2v1h20v-1l-2-2Z"
-              />
-            </svg>
+            <Bell size={18} strokeWidth={1.7} />
           </NavLink>
 
-          <NavLink to={config.profile} className="fl-header__profile">
-            <span>{displayName}</span>
-            <span className="fl-header__avatar" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="18" height="18">
-                <path
-                  fill="currentColor"
-                  d="M12 12a4.5 4.5 0 1 0-4.5-4.5A4.5 4.5 0 0 0 12 12Zm0 2.25c-4 0-7.5 2-7.5 4.5V21h15v-2.25c0-2.5-3.5-4.5-7.5-4.5Z"
-                />
-              </svg>
-            </span>
-          </NavLink>
+          <div className="app-header__account" ref={menuRef}>
+            <button
+              type="button"
+              className="app-header__account-btn"
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+            >
+              <span className="app-header__avatar" aria-hidden="true">
+                {initialsOf(name)}
+              </span>
+              <span className="app-header__name">{name}</span>
+              <ChevronDown size={15} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+
+            {menuOpen && (
+              <div className="app-header__menu" role="menu">
+                <div className="app-header__menu-head">
+                  <strong>{name}</strong>
+                  <span>{config.label} account</span>
+                </div>
+                <Link to={config.profile} role="menuitem">
+                  <User size={16} strokeWidth={1.7} />
+                  Profile
+                </Link>
+                {config.infoLinks.map(({ to, label }) => (
+                  <Link key={to} to={to} role="menuitem">
+                    {label}
+                  </Link>
+                ))}
+                <button type="button" role="menuitem" onClick={handleLogout}>
+                  <LogOut size={16} strokeWidth={1.7} />
+                  Log out
+                </button>
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
-            className="fl-header__logout"
-            onClick={handleLogout}
-            aria-label="Log out"
+            className="app-header__toggle"
+            onClick={() => setDrawerOpen((open) => !open)}
+            aria-label={drawerOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={drawerOpen}
           >
-            Logout
+            {drawerOpen ? <X size={22} strokeWidth={1.8} /> : <Menu size={22} strokeWidth={1.8} />}
           </button>
         </div>
       </div>
+
+      {drawerOpen && (
+        <div className="app-header__drawer">
+          <nav className="ui-container" aria-label="Mobile">
+            {config.nav.map(({ to, label, end }) => (
+              <NavLink key={to} to={to} end={end} className={linkClass('app-header__drawer-link')}>
+                {label}
+              </NavLink>
+            ))}
+            <NavLink to={config.profile} className={linkClass('app-header__drawer-link')}>
+              Profile
+            </NavLink>
+            {config.infoLinks.map(({ to, label }) => (
+              <NavLink key={to} to={to} className={linkClass('app-header__drawer-link')}>
+                {label}
+              </NavLink>
+            ))}
+            <button type="button" className="ui-btn ui-btn--outline ui-btn--block" onClick={handleLogout}>
+              Log out
+            </button>
+          </nav>
+        </div>
+      )}
     </header>
   )
 }

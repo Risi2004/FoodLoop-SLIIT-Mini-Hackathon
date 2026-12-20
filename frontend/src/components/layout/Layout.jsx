@@ -5,7 +5,7 @@ import './Layout.css'
 
 export default function Layout({ role = 'DRIVER' }) {
   return (
-    <div className="fl-layout">
+    <div className="fl-layout ui-page">
       <Header role={role} />
       <main className="fl-layout__main">
         <PageOutlet />

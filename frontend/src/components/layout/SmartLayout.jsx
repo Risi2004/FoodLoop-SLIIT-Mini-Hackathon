@@ -15,7 +15,7 @@ export default function SmartLayout() {
 
   if (isRole) {
     return (
-      <div className="fl-layout">
+      <div className="fl-layout ui-page">
         <Header role={role} />
         <main className="fl-layout__main">
           <PageOutlet />
