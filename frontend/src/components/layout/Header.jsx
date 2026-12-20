@@ -4,23 +4,8 @@ import { Bell, ChevronDown, LogOut, Menu, User, X } from 'lucide-react'
 import Logo from '../Logo'
 import authService from '../../services/auth.service'
 import { getRoleConfig } from '../../config/navConfig'
+import { displayNameOf, initialsOf } from '../../utils/profile'
 import './Header.css'
-
-function displayNameOf(user) {
-  return (
-    user?.businessName ||
-    user?.receiverName ||
-    user?.driverName ||
-    user?.name ||
-    user?.email?.split('@')[0] ||
-    'Your account'
-  )
-}
-
-function initialsOf(name) {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'FL'
-}
 
 /** Top bar for signed-in pages: role navigation and an account menu. */
 export default function Header({ role = 'DRIVER' }) {
