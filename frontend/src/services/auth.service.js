@@ -23,6 +23,17 @@ function notifyAuthChange() {
   window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
 }
 
+const OFFLINE_MESSAGE = 'Can’t reach the FoodLoop server right now. Check your connection and try again.';
+
+/** fetch that turns a network failure ("Failed to fetch") into a readable message. */
+async function request(url, options) {
+  try {
+    return await fetch(url, options);
+  } catch {
+    throw new Error(OFFLINE_MESSAGE);
+  }
+}
+
 class AuthService {
   /**
    * Store token and user details in localStorage
@@ -72,7 +83,7 @@ class AuthService {
    * Login user
    */
   async login(email, password) {
-    const response = await fetch(`${API_BASE_URL}/auth/login`, {
+    const response = await request(`${API_BASE_URL}/auth/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -97,7 +108,7 @@ class AuthService {
    * Register user with role-specific multipart form data and Cloudflare R2 file attachments
    */
   async register(formData) {
-    const response = await fetch(`${API_BASE_URL}/auth/register`, {
+    const response = await request(`${API_BASE_URL}/auth/register`, {
       method: 'POST',
       body: formData // multipart/form-data (browser sets boundary automatically)
     });
