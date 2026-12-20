@@ -348,3 +348,50 @@
     display: none;
   }
 }
+
+/* ---------- Form extras ---------- */
+
+.ui-hint {
+  font-size: 0.75rem;
+  color: var(--ui-faint);
+}
+
+.ui-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ui-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ui-ink-2);
+  cursor: pointer;
+}
+
+.ui-check input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  accent-color: var(--ui-green-strong);
+}
+
+.ui-form-grid {
+  display: grid;
+  gap: 20px;
+}
+
+.ui-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 560px) {
+  .ui-form-row {
+    grid-template-columns: 1fr;
+  }
+}
