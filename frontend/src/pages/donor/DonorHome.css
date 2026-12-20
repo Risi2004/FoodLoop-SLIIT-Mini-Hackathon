@@ -1,1 +1,61 @@
-/* Donor home uses shared styles/roleHome.css */
+.donor-home__stats {
+  margin-bottom: 20px;
+}
+
+.donor-home__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+
+.donor-home__loading {
+  display: grid;
+  gap: 12px;
+}
+
+.donor-home__loading .ui-skeleton {
+  height: 56px;
+}
+
+.donor-home__tips {
+  overflow: hidden;
+}
+
+/* Bleed the photo to the card's edges by cancelling the panel padding. */
+.donor-home__tips-image {
+  display: block;
+  width: calc(100% + 2 * clamp(20px, 3vw, 28px));
+  margin: calc(-1 * clamp(20px, 3vw, 28px)) calc(-1 * clamp(20px, 3vw, 28px)) 20px;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: 30% center;
+}
+
+.donor-home__tips ul {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.donor-home__tips li {
+  display: flex;
+  gap: 10px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ui-ink-2);
+}
+
+.donor-home__tips svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--ui-green);
+}
+
+@media (max-width: 900px) {
+  .donor-home__grid {
+    grid-template-columns: 1fr;
+  }
+}
