@@ -42,3 +42,8 @@ export function expiryLabel(value, now = Date.now()) {
   if (days === -1) return 'Expired yesterday'
   return `Expired ${-days} days ago`
 }
+
+/** True when the server could geocode the pickup address, so the listing can be pinned. */
+export function hasLocation(donation) {
+  return typeof donation?.location?.lat === 'number' && typeof donation?.location?.lng === 'number'
+}

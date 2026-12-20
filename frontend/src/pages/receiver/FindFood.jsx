@@ -1,321 +1,255 @@
-import { useEffect, useMemo, useState } from 'react'
-import { getActiveDonations, claimDonation } from '../../api/donationApi'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { AlertCircle, CalendarDays, CheckCircle2, MapPin, Search, Store, UtensilsCrossed } from 'lucide-react'
+import AppHead from '../../components/ui/AppHead'
+import EmptyState from '../../components/ui/EmptyState'
 import ClaimModal from '../../components/receiver/ClaimModal'
-import findFoodMapImg from '../../assets/images/find-food-map.webp'
+import DonationsMap from '../../components/receiver/DonationsMap'
+import { getActiveDonations, claimDonation } from '../../api/donationApi'
+import { appendClaim } from '../../utils/claims'
+import { expiryLabel } from '../../utils/donations'
 import './FindFood.css'
 
-const CLAIMS_KEY = 'foodloop_claims'
-const FILTERS = ['All', 'Expiring soon', 'Prepared meals', 'Produce']
+const DAY = 24 * 60 * 60 * 1000
 
-const AREA_CENTERS = [
-  { label: 'Gampaha', lat: 7.084, lng: 80.01 },
-  { label: 'Colombo', lat: 6.927, lng: 79.861 },
-  { label: 'Nugegoda', lat: 6.872, lng: 79.889 },
-  { label: 'Negombo', lat: 7.209, lng: 79.838 },
-  { label: 'Kadawatha', lat: 7.001, lng: 79.95 },
+const FILTERS = [
+  { key: 'all', label: 'All' },
+  { key: 'soon', label: 'Expiring soon' },
 ]
 
-function readClaims() {
-  try {
-    const raw = localStorage.getItem(CLAIMS_KEY)
-    const parsed = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
-
-function appendClaim(claim) {
-  const next = [claim, ...readClaims()]
-  localStorage.setItem(CLAIMS_KEY, JSON.stringify(next))
-}
-
-function hashString(value) {
-  let hash = 0
-  const text = String(value || '')
-  for (let i = 0; i < text.length; i += 1) {
-    hash = (hash << 5) - hash + text.charCodeAt(i)
-    hash |= 0
-  }
-  return Math.abs(hash)
-}
-
-function donationCoords(donation, index = 0) {
-  const lat = donation?.location?.lat ?? donation?.lat ?? donation?.coordinates?.lat
-  const lng = donation?.location?.lng ?? donation?.lng ?? donation?.coordinates?.lng
-  if (typeof lat === 'number' && typeof lng === 'number') {
-    return {
-      lat,
-      lng,
-      label: donation.foodName || 'Surplus',
-    }
-  }
-
-  const address = (donation.pickupAddress || '').toLowerCase()
-  const area =
-    AREA_CENTERS.find((item) => address.includes(item.label.toLowerCase())) ||
-    AREA_CENTERS[index % AREA_CENTERS.length]
-
-  const seed = hashString(donation._id || donation.foodName || index)
-  const latJitter = ((seed % 100) - 50) * 0.00035
-  const lngJitter = (((seed >> 3) % 100) - 50) * 0.00035
-
-  return {
-    lat: area.lat + latJitter,
-    lng: area.lng + lngJitter,
-    label: donation.foodName || 'Surplus',
-  }
+function donorName(donation) {
+  return donation.donorId?.businessName || 'Community donor'
 }
 
 export default function FindFood() {
-  const [donations, setDonations] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [state, setState] = useState({ donations: [], loading: true, error: '', loadedAt: 0 })
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState('All')
-  const [selectedDonation, setSelectedDonation] = useState(null)
-
-  // Time the list was loaded; "Expiring soon" is measured from it.
-  const [loadedAt, setLoadedAt] = useState(0)
+  const [filter, setFilter] = useState('all')
+  const [activeId, setActiveId] = useState(null)
+  const [claiming, setClaiming] = useState(null)
+  const [claimed, setClaimed] = useState(null)
 
   useEffect(() => {
     let active = true
     getActiveDonations()
       .then((res) => {
         if (!active) return
-        setDonations(Array.isArray(res.data) ? res.data : [])
-        setLoadedAt(Date.now())
+        setState({
+          donations: Array.isArray(res.data) ? res.data : [],
+          loading: false,
+          error: '',
+          loadedAt: Date.now(),
+        })
       })
       .catch((err) => {
-        if (active) setError(err.response?.data?.error || err.message || 'Failed to load donations')
-      })
-      .finally(() => {
-        if (active) setLoading(false)
+        if (!active) return
+        setState({
+          donations: [],
+          loading: false,
+          error: err.response?.data?.error || 'We couldn’t load available food. Try again in a moment.',
+          loadedAt: Date.now(),
+        })
       })
     return () => {
       active = false
     }
   }, [])
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return donations.filter((donation) => {
-      const name = (donation.foodName || '').toLowerCase()
-      const donor = (donation.donorId?.businessName || '').toLowerCase()
-      const address = (donation.pickupAddress || '').toLowerCase()
-      const matchesQuery = !q || name.includes(q) || donor.includes(q) || address.includes(q)
+  const { donations, loading, error, loadedAt } = state
 
-      if (!matchesQuery) return false
-      if (filter === 'All') return true
-      if (filter === 'Expiring soon') {
-        if (!donation.expiryDate) return false
-        const days =
-          (new Date(donation.expiryDate).getTime() - loadedAt) / (1000 * 60 * 60 * 24)
-        return days >= 0 && days <= 3
-      }
-      if (filter === 'Prepared meals') {
-        return /meal|cooked|prepared|rice|curry|bread/i.test(donation.foodName || '')
-      }
-      if (filter === 'Produce') {
-        return /fruit|veg|produce|salad|greens/i.test(donation.foodName || '')
-      }
-      return true
-    })
-  }, [donations, query, filter, loadedAt])
-
-  const [activePinId, setActivePinId] = useState(null)
-
-  const mapPins = useMemo(
-    () =>
-      filtered.slice(0, 6).map((donation, index) => ({
-        ...donationCoords(donation, index),
-        id: donation._id,
-        foodName: donation.foodName,
-        remainingQuantity: donation.remainingQuantity,
-        unit: donation.unit,
-        donorName: donation.donorId?.businessName || 'Community donor',
-        donation,
-      })),
-    [filtered]
+  const isSoon = useCallback(
+    (donation) => {
+      if (!donation.expiryDate) return false
+      return new Date(donation.expiryDate).getTime() - loadedAt <= 2 * DAY
+    },
+    [loadedAt]
   )
 
-  function openClaim(donation) {
-    if (!donation?.remainingQuantity) return
-    setSelectedDonation({
-      id: donation._id,
-      max: donation.remainingQuantity,
-      name: donation.foodName,
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return donations.filter((donation) => {
+      if (filter === 'soon' && !isSoon(donation)) return false
+      if (!q) return true
+      return [donation.foodName, donorName(donation), donation.pickupAddress, donation.description]
+        .filter(Boolean)
+        .some((text) => text.toLowerCase().includes(q))
     })
+  }, [donations, query, filter, isSoon])
+
+  function selectFromMap(id) {
+    setActiveId(id)
+    document.getElementById(`listing-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }
 
-  function handlePinClick(pin) {
-    setActivePinId(pin.id)
-    const card = document.getElementById(`find-food-card-${pin.id}`)
-    if (card) {
-      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-    }
-    openClaim(pin.donation)
-  }
+  const closeClaim = useCallback(() => setClaiming(null), [])
 
   async function handleClaim(donationId, quantity) {
+    let res
     try {
-      const res = await claimDonation(donationId, quantity)
-      const source = donations.find((d) => d._id === donationId)
-      const remaining = res.data?.donation?.remainingQuantity
+      res = await claimDonation(donationId, quantity)
+    } catch (err) {
+      throw new Error(err.response?.data?.error || 'We couldn’t claim this. Try again.', { cause: err })
+    }
+    const source = donations.find((d) => d._id === donationId)
+    const remaining = res.data?.donation?.remainingQuantity
 
-      setDonations((prev) =>
-        prev.map((d) =>
+    setState((prev) => ({
+      ...prev,
+      donations: prev.donations
+        .map((d) =>
           d._id === donationId
-            ? { ...d, remainingQuantity: remaining ?? d.remainingQuantity }
+            ? { ...d, remainingQuantity: remaining ?? d.remainingQuantity - quantity }
             : d
         )
-      )
-
-      appendClaim({
-        id: donationId,
-        foodName: source?.foodName || selectedDonation?.name || 'Donation',
-        quantity,
-        at: new Date().toISOString(),
-      })
-
-      setSelectedDonation(null)
-    } catch (err) {
-      alert(err.response?.data?.error || 'Claim failed')
-    }
+        .filter((d) => d.remainingQuantity > 0),
+    }))
+    appendClaim({
+      id: donationId,
+      foodName: source?.foodName || 'Donation',
+      quantity,
+      unit: source?.unit,
+      donorName: source ? donorName(source) : undefined,
+      pickupAddress: source?.pickupAddress,
+      at: new Date().toISOString(),
+    })
+    setClaiming(null)
+    setClaimed({ name: source?.foodName || 'the donation', quantity, unit: source?.unit || '' })
   }
 
-  return (
-    <div className="find-food">
-      <div className="page find-food__layout">
-        <section className="find-food__list fl-panel">
-          <header className="find-food__list-head">
-            <h1>Find Surplus Food</h1>
-            <p>Browse active listings and claim what your community can use.</p>
-          </header>
+  const soonCount = donations.filter(isSoon).length
 
-          <div className="find-food__controls">
+  return (
+    <div className="app-page find-food">
+      <div className="ui-container">
+        <AppHead
+          title="Find food"
+          subtitle="Food that donors have listed and is still available. Claim what your organisation can use."
+        />
+
+        {claimed && (
+          <div className="ui-alert ui-alert--success find-food__claimed" role="status">
+            <CheckCircle2 size={16} strokeWidth={1.8} />
+            <span>
+              You claimed {claimed.quantity} {claimed.unit} of {claimed.name}. A volunteer driver
+              will be asked to deliver it. <Link to="/receiver/claims">See my claims</Link>
+            </span>
+          </div>
+        )}
+
+        <div className="find-food__toolbar">
+          <label className="find-food__search">
+            <Search size={16} strokeWidth={1.8} aria-hidden="true" />
             <input
+              className="ui-input"
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search food, donor, or area"
-              aria-label="Search surplus food"
+              placeholder="Search by food, donor or area"
+              aria-label="Search available food"
             />
-            <div className="find-food__pills" role="list">
-              {FILTERS.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  role="listitem"
-                  className={filter === item ? 'is-active' : ''}
-                  onClick={() => setFilter(item)}
-                >
-                  {item}
-                </button>
-              ))}
-            </div>
+          </label>
+          <div className="ui-tabs" role="group" aria-label="Filter listings">
+            {FILTERS.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                className={filter === f.key ? 'is-active' : ''}
+                aria-pressed={filter === f.key}
+                onClick={() => setFilter(f.key)}
+              >
+                {f.label}
+                {!loading && (
+                  <span className="ui-tabs__count">
+                    {f.key === 'all' ? donations.length : soonCount}
+                  </span>
+                )}
+              </button>
+            ))}
           </div>
+        </div>
 
-          {loading && <p className="find-food__status">Loading donations...</p>}
-          {error && !loading && <p className="find-food__status is-error">{error}</p>}
+        <div className="find-food__layout">
+          <section className="find-food__list" aria-label="Available food">
+            {loading &&
+              [0, 1, 2].map((n) => <div key={n} className="ui-skeleton find-food__skeleton" />)}
 
-          {!loading && !error && filtered.length === 0 && (
-            <div className="empty-state find-food__empty">
-              <h3>No surplus matches</h3>
-              <p>Try another filter or check back soon.</p>
-            </div>
-          )}
+            {!loading && error && (
+              <div className="ui-alert ui-alert--danger" role="alert">
+                <AlertCircle size={16} strokeWidth={1.8} />
+                <span>{error}</span>
+              </div>
+            )}
 
-          <div className="find-food__cards">
-            {filtered.map((donation) => (
+            {!loading && !error && shown.length === 0 && (
+              <EmptyState
+                icon={UtensilsCrossed}
+                title={donations.length ? 'Nothing matches' : 'No food available right now'}
+                text={
+                  donations.length
+                    ? 'Try a different search or filter.'
+                    : 'Donors post surplus through the day. Check back a little later.'
+                }
+              />
+            )}
+
+            {shown.map((donation) => (
               <article
                 key={donation._id}
-                id={`find-food-card-${donation._id}`}
-                className={`find-food-card${
-                  activePinId === donation._id ? ' is-active' : ''
-                }`}
+                id={`listing-${donation._id}`}
+                className={`listing${activeId === donation._id ? ' is-active' : ''}`}
+                onMouseEnter={() => setActiveId(donation._id)}
               >
-                <div className="find-food-card__top">
-                  <h2>{donation.foodName}</h2>
-                  <span>
-                    {donation.remainingQuantity} {donation.unit || 'units'}
+                <div className="listing__top">
+                  <h2 className="listing__name">{donation.foodName}</h2>
+                  <span className="listing__qty">
+                    <strong>{donation.remainingQuantity}</strong> {donation.unit} left
                   </span>
                 </div>
-                <p>
-                  <strong>From:</strong>{' '}
-                  {donation.donorId?.businessName || 'Community donor'}
-                </p>
-                <p>
-                  <strong>Pickup:</strong> {donation.pickupAddress || 'Address TBA'}
-                </p>
-                <p>
-                  <strong>Expires:</strong>{' '}
-                  {donation.expiryDate
-                    ? new Date(donation.expiryDate).toLocaleDateString()
-                    : 'N/A'}
-                </p>
+                {donation.description && (
+                  <p className="ui-small listing__desc">{donation.description}</p>
+                )}
+                <ul className="listing__meta">
+                  <li>
+                    <Store size={14} strokeWidth={1.7} aria-hidden="true" />
+                    {donorName(donation)}
+                  </li>
+                  <li>
+                    <MapPin size={14} strokeWidth={1.7} aria-hidden="true" />
+                    {donation.pickupAddress || 'Address not given'}
+                  </li>
+                  <li className={isSoon(donation) ? 'is-soon' : ''}>
+                    <CalendarDays size={14} strokeWidth={1.7} aria-hidden="true" />
+                    {expiryLabel(donation.expiryDate, loadedAt)}
+                  </li>
+                </ul>
                 <button
                   type="button"
-                  className="btn-lime"
-                  disabled={!donation.remainingQuantity}
-                  onClick={() => openClaim(donation)}
+                  className="ui-btn ui-btn--primary ui-btn--sm listing__claim"
+                  onClick={() =>
+                    setClaiming({
+                      id: donation._id,
+                      name: donation.foodName,
+                      max: donation.remainingQuantity,
+                      unit: donation.unit,
+                    })
+                  }
                 >
-                  Claim now
+                  Claim
                 </button>
               </article>
             ))}
-          </div>
-        </section>
+          </section>
 
-        <aside className="find-food__map fl-panel">
-          <div className="find-food__map-location">
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-              <path
-                fill="currentColor"
-                d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 14.5 9 2.5 2.5 0 0 1 12 11.5Z"
-              />
-            </svg>
-            <span>
-              Showing <strong>all active listings</strong>
-            </span>
-          </div>
-          <div className="find-food__map-canvas">
-            <img
-              src={findFoodMapImg}
-              alt="Illustrative map of surplus pickup areas"
-              className="find-food__map-image"
-            />
-            <div className="find-food__map-pins">
-              {mapPins.map((pin, index) => (
-                <button
-                  key={pin.id}
-                  type="button"
-                  className={`find-food__pin is-${index + 1}${
-                    activePinId === pin.id ? ' is-active' : ''
-                  }`}
-                  aria-label={`Open claim for ${pin.foodName}`}
-                  title={`${pin.foodName} — ${pin.remainingQuantity} ${pin.unit || 'units'}`}
-                  onClick={() => handlePinClick(pin)}
-                >
-                  <span className="find-food__pin-tip">
-                    <strong>{pin.foodName}</strong>
-                    <em>
-                      {pin.remainingQuantity} {pin.unit || 'units'}
-                    </em>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </aside>
+          <aside className="find-food__map">
+            {!loading && !error && (
+              <DonationsMap donations={shown} activeId={activeId} onSelect={selectFromMap} />
+            )}
+          </aside>
+        </div>
       </div>
 
-      {selectedDonation && (
-        <ClaimModal
-          donation={selectedDonation}
-          onConfirm={handleClaim}
-          onCancel={() => setSelectedDonation(null)}
-        />
+      {claiming && (
+        <ClaimModal donation={claiming} onConfirm={handleClaim} onCancel={closeClaim} />
       )}
     </div>
   )

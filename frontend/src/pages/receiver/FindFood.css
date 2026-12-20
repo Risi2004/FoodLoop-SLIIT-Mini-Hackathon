@@ -1,278 +1,185 @@
-.find-food {
-  padding-bottom: 2rem;
-  background: var(--fl-bg);
-  min-height: 100svh;
+.find-food__claimed {
+  margin-bottom: 20px;
+}
+
+.find-food__claimed a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.find-food__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.find-food__search {
+  position: relative;
+  flex: 1 1 320px;
+  max-width: 480px;
+}
+
+.find-food__search svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ui-faint);
+  pointer-events: none;
+}
+
+.find-food .find-food__search input {
+  padding-left: 40px;
+  border-radius: var(--ui-pill);
 }
 
 .find-food__layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: 20px;
   align-items: start;
 }
 
 .find-food__list {
-  max-height: calc(100svh - 7.5rem);
-  min-height: 0;
-  padding: 1.35rem 1.25rem 1.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  background: var(--fl-surface);
-  border: 1px solid var(--fl-border);
-  overflow: hidden;
-}
-
-.find-food__list-head h1 {
-  font-size: clamp(1.5rem, 3vw, 2rem);
-  color: var(--fl-green-800);
-  margin-bottom: 0.35rem;
-}
-
-.find-food__list-head p {
-  color: var(--fl-text-muted);
-}
-
-.find-food__controls {
   display: grid;
-  gap: 0.75rem;
+  gap: 12px;
 }
 
-.find-food__controls input {
-  width: 100%;
-  border: 1px solid var(--fl-border);
-  border-radius: var(--fl-radius-pill);
-  padding: 0.75rem 1rem;
-  background: var(--fl-surface-muted);
-  color: var(--fl-text);
-}
-
-.find-food__controls input:focus {
-  border-color: var(--fl-green-500);
-  background: var(--fl-surface);
-}
-
-.find-food__pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.find-food__pills button {
-  border: 1px solid var(--fl-border);
-  background: var(--fl-surface);
-  color: var(--fl-text-muted);
-  border-radius: var(--fl-radius-pill);
-  padding: 0.4rem 0.85rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.find-food__pills button.is-active,
-.find-food__pills button:hover {
-  background: var(--fl-green-800);
-  border-color: var(--fl-green-800);
-  color: var(--fl-text-on-dark);
-}
-
-.find-food__status {
-  color: var(--fl-text-muted);
-}
-
-.find-food__status.is-error {
-  color: var(--fl-danger);
-}
-
-.find-food__cards {
-  display: grid;
-  gap: 0.85rem;
-  overflow: auto;
-  padding-right: 0.25rem;
-  min-height: 0;
-  flex: 1;
-}
-
-.find-food-card {
-  background: var(--fl-surface-muted);
-  border: 1px solid var(--fl-border);
-  border-radius: var(--fl-radius);
-  padding: 1rem 1.1rem;
-  box-shadow: var(--fl-shadow);
-}
-
-.find-food-card__top {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-  align-items: flex-start;
-  margin-bottom: 0.55rem;
-}
-
-.find-food-card__top h2 {
-  font-size: 1.1rem;
-  color: var(--fl-green-800);
-}
-
-.find-food-card__top span {
-  flex-shrink: 0;
-  background: var(--fl-lime-soft);
-  color: var(--fl-green-700);
-  border-radius: var(--fl-radius-pill);
-  padding: 0.25rem 0.65rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.find-food-card p {
-  color: var(--fl-text-muted);
-  font-size: 0.9rem;
-  margin-bottom: 0.35rem;
-}
-
-.find-food-card .btn-lime {
-  margin-top: 0.75rem;
-}
-
-.find-food-card .btn-lime:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.find-food__skeleton {
+  height: 148px;
+  border-radius: var(--ui-radius);
 }
 
 .find-food__map {
   position: sticky;
-  top: 5.5rem;
-  height: calc(100svh - 7.5rem);
-  max-height: calc(100svh - 7.5rem);
-  border: 1px solid var(--fl-border);
-  overflow: hidden;
-  background: #0d3d2e;
+  top: calc(var(--ui-nav-h) + 20px);
 }
 
-.find-food__map-location {
-  position: absolute;
-  z-index: 3;
-  top: 1rem;
-  left: 1rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.55rem 0.85rem;
-  border-radius: var(--fl-radius-pill);
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid var(--fl-border);
-  box-shadow: var(--fl-shadow);
-  color: var(--fl-green-800);
-  font-size: 0.85rem;
+.find-food__map .donations-map__canvas {
+  height: calc(100vh - var(--ui-nav-h) - 80px);
+  max-height: 640px;
+}
+
+/* ---------- Listing card ---------- */
+
+.listing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'top top'
+    'desc desc'
+    'meta claim';
+  align-items: end;
+  gap: 8px 20px;
+  padding: 20px 22px;
+  border-radius: var(--ui-radius);
+  border: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+  transition: border-color 0.15s;
+}
+
+.listing.is-active {
+  border-color: var(--ui-green);
+}
+
+.listing__top {
+  grid-area: top;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.listing .listing__name {
+  font-size: 1.0625rem;
   font-weight: 600;
+  letter-spacing: -0.015em;
 }
 
-.find-food__map-location strong {
-  color: var(--fl-green-900);
+.listing__qty {
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+  color: var(--ui-muted);
 }
 
-.find-food__map-canvas {
-  position: relative;
-  width: 100%;
-  height: 100%;
+.listing__qty strong {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ui-green-strong);
+  font-variant-numeric: tabular-nums;
 }
 
-.find-food__map-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
+.listing__desc {
+  grid-area: desc;
 }
 
-.find-food-card.is-active {
-  border-color: var(--fl-green-500);
-  box-shadow: 0 0 0 3px rgba(143, 220, 92, 0.28);
-}
-
-.find-food__map-pins {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.find-food__pin {
-  pointer-events: auto;
-  position: absolute;
-  width: 22px;
-  height: 22px;
-  border: 2px solid #fff;
-  border-radius: 50% 50% 50% 0;
-  transform: rotate(-45deg);
-  background: var(--fl-lime);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
-  cursor: pointer;
+.listing__meta {
+  grid-area: meta;
+  list-style: none;
+  margin: 6px 0 0;
   padding: 0;
-  z-index: 2;
+  display: grid;
+  gap: 6px;
+  font-size: 0.8125rem;
+  color: var(--ui-muted);
 }
 
-.find-food__pin:hover,
-.find-food__pin.is-active {
-  background: #6fcf4a;
-  transform: rotate(-45deg) scale(1.18);
-  z-index: 4;
+.listing__meta li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
-.find-food__pin-tip {
-  position: absolute;
-  left: 130%;
-  top: 50%;
-  transform: rotate(45deg) translateY(-50%);
-  min-width: 140px;
-  padding: 0.45rem 0.6rem;
-  border-radius: 10px;
-  background: rgba(8, 33, 23, 0.92);
-  color: #fff;
-  text-align: left;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.15s ease;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+.listing__meta svg {
+  flex-shrink: 0;
+  color: var(--ui-faint);
 }
 
-.find-food__pin:hover .find-food__pin-tip,
-.find-food__pin.is-active .find-food__pin-tip,
-.find-food__pin:focus-visible .find-food__pin-tip {
-  opacity: 1;
+.listing__meta li.is-soon {
+  color: #7a5412;
 }
 
-.find-food__pin-tip strong {
-  display: block;
-  font-size: 0.78rem;
-  line-height: 1.2;
+.listing__meta li.is-soon svg {
+  color: currentColor;
 }
 
-.find-food__pin-tip em {
-  display: block;
-  margin-top: 0.15rem;
-  font-style: normal;
-  font-size: 0.72rem;
-  color: var(--fl-lime);
+.listing__claim {
+  grid-area: claim;
+  padding: 0 22px;
 }
-
-.find-food__pin.is-1 { top: 28%; left: 42%; }
-.find-food__pin.is-2 { top: 46%; left: 58%; }
-.find-food__pin.is-3 { top: 62%; left: 36%; }
-.find-food__pin.is-4 { top: 38%; left: 68%; }
-.find-food__pin.is-5 { top: 55%; left: 48%; }
-.find-food__pin.is-6 { top: 70%; left: 62%; }
 
 @media (max-width: 960px) {
   .find-food__layout {
     grid-template-columns: 1fr;
   }
 
-  .find-food__list {
-    max-height: none;
+  .find-food__map {
+    position: static;
+    order: -1;
   }
 
-  .find-food__map {
-    position: relative;
-    top: auto;
-    height: min(52vh, 420px);
-    max-height: min(52vh, 420px);
+  .find-food__map .donations-map__canvas {
+    height: 280px;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .listing {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'top'
+      'desc'
+      'meta'
+      'claim';
+  }
+
+  .listing__claim {
+    width: 100%;
+    margin-top: 6px;
   }
 }
