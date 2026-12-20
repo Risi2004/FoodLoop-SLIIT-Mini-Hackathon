@@ -1,0 +1,346 @@
+/* ==========================================================
+   Signed-in app primitives, shared by donor, receiver and
+   driver pages. Built on the tokens in theme.css.
+   ========================================================== */
+
+.app-page {
+  padding-block: clamp(32px, 5vw, 56px) clamp(64px, 8vw, 96px);
+}
+
+.app-page--narrow .ui-container {
+  max-width: calc(720px + var(--ui-gutter) * 2);
+}
+
+/* ---------- Page title row ---------- */
+
+.app-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-bottom: clamp(28px, 4vw, 40px);
+}
+
+.app-head__title {
+  font-size: clamp(1.875rem, 3.2vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.app-head__sub {
+  margin-top: 8px;
+}
+
+.app-head__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ui-muted);
+}
+
+.app-head__back:hover {
+  color: var(--ui-ink);
+}
+
+.app-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ---------- Panels ---------- */
+
+.app-panel {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  padding: clamp(20px, 3vw, 28px);
+}
+
+.app-panel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.app-panel__title {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.app-panel__link {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ui-green);
+}
+
+.app-panel__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---------- Stat tiles ---------- */
+
+.app-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.app-stat {
+  padding: 20px 22px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+}
+
+.app-stat__label {
+  font-size: 0.8125rem;
+  color: var(--ui-muted);
+}
+
+.app-stat__value {
+  display: block;
+  margin-top: 10px;
+  font-size: 2rem;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--ui-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-stat__note {
+  display: block;
+  margin-top: 8px;
+  font-size: 0.75rem;
+  color: var(--ui-faint);
+}
+
+/* ---------- Badges ---------- */
+
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--ui-pill);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  background: var(--ui-band);
+  color: var(--ui-ink-2);
+}
+
+.ui-badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.8;
+}
+
+.ui-badge--green {
+  background: var(--ui-green-soft);
+  color: var(--ui-green-strong);
+}
+
+.ui-badge--amber {
+  background: #f6ecd6;
+  color: #7a5412;
+}
+
+.ui-badge--blue {
+  background: #e2eaf2;
+  color: #2f4f6e;
+}
+
+.ui-badge--muted {
+  background: var(--ui-band);
+  color: var(--ui-muted);
+}
+
+.ui-badge--danger {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+
+/* ---------- Empty, loading and error states ---------- */
+
+.ui-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: clamp(40px, 6vw, 64px) 24px;
+  border: 1px dashed var(--ui-line-strong);
+  border-radius: var(--ui-radius);
+}
+
+.ui-empty__icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: var(--ui-green-soft);
+  color: var(--ui-green);
+}
+
+.ui-empty .ui-body {
+  max-width: 360px;
+}
+
+.ui-empty .ui-btn {
+  margin-top: 10px;
+}
+
+.ui-alert {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--ui-radius-sm);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  background: var(--ui-band);
+  color: var(--ui-ink-2);
+}
+
+.ui-alert svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.ui-alert--danger {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+
+.ui-alert--success {
+  background: var(--ui-green-soft);
+  color: var(--ui-green-strong);
+}
+
+.ui-skeleton {
+  border-radius: var(--ui-radius-sm);
+  background: linear-gradient(90deg, var(--ui-band) 0%, var(--ui-tint) 50%, var(--ui-band) 100%);
+  background-size: 200% 100%;
+  animation: ui-shimmer 1.4s linear infinite;
+}
+
+@keyframes ui-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ---------- Progress ---------- */
+
+.ui-progress {
+  height: 6px;
+  border-radius: var(--ui-pill);
+  background: var(--ui-band);
+  overflow: hidden;
+}
+
+.ui-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ui-green);
+}
+
+/* ---------- Segmented filter ---------- */
+
+.ui-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--ui-pill);
+  background: var(--ui-band);
+}
+
+.ui-tabs button {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: var(--ui-pill);
+  font-family: var(--ui-font);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ui-muted);
+}
+
+.ui-tabs button:hover {
+  color: var(--ui-ink);
+}
+
+.ui-tabs button.is-active {
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  box-shadow: var(--ui-shadow-sm);
+}
+
+.ui-tabs__count {
+  margin-left: 6px;
+  color: var(--ui-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Definition list ---------- */
+
+.ui-dl {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+}
+
+.ui-dl > div {
+  display: grid;
+  gap: 4px;
+}
+
+.ui-dl dt {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ui-faint);
+}
+
+.ui-dl dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--ui-ink);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .app-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .app-stat {
+    padding: 14px;
+  }
+
+  .app-stat__value {
+    font-size: 1.5rem;
+  }
+
+  .app-stat__note {
+    display: none;
+  }
+}
