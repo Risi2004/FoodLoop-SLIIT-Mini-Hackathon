@@ -1,56 +1,58 @@
-/** Role-aware navigation configs matching Figma designs */
+/** Navigation for each signed-in role. About and Contact live in the account menu and footer. */
 
 export const DRIVER_NAV = [
   { to: '/driver', label: 'Home', end: true },
-  { to: '/about', label: 'About us' },
-  { to: '/contact', label: 'Contact us' },
-  { to: '/delivery', label: 'Delivery' },
-  { to: '/my-pickups', label: 'MyPickups' },
+  { to: '/delivery', label: 'Deliveries' },
+  { to: '/my-pickups', label: 'My pickups' },
 ]
 
 export const DONOR_NAV = [
   { to: '/donor', label: 'Home', end: true },
-  { to: '/about', label: 'About us' },
-  { to: '/contact', label: 'Contact us' },
-  { to: '/donor/donations', label: 'MyDonation' },
+  { to: '/donor/new', label: 'Donate food' },
+  { to: '/donor/donations', label: 'My donations' },
 ]
 
 export const RECEIVER_NAV = [
   { to: '/receiver', label: 'Home', end: true },
-  { to: '/about', label: 'About us' },
-  { to: '/contact', label: 'Contact us' },
-  { to: '/receiver/find', label: 'FindFood' },
-  { to: '/receiver/claims', label: 'MyClaims' },
+  { to: '/receiver/find', label: 'Find food' },
+  { to: '/receiver/claims', label: 'My claims' },
 ]
 
-export const PUBLIC_FOOTER_LINKS = [
-  { to: '/', label: 'Home' },
-  { to: '/about', label: 'About Us' },
-  { to: '/contact', label: 'Contact Us' },
+const INFO_LINKS = [
+  { to: '/about', label: 'About' },
+  { to: '/contact', label: 'Contact' },
 ]
+
+export const PUBLIC_FOOTER_LINKS = [{ to: '/', label: 'Home' }, ...INFO_LINKS]
+
+function roleConfig(nav, extra) {
+  return {
+    ...extra,
+    nav,
+    footerLinks: [...nav.map(({ to, label }) => ({ to, label })), ...INFO_LINKS],
+    infoLinks: INFO_LINKS,
+  }
+}
 
 export const ROLE_CONFIG = {
-  DRIVER: {
+  DRIVER: roleConfig(DRIVER_NAV, {
+    label: 'Driver',
     home: '/driver',
     profile: '/profile',
     notifications: '/notifications',
-    nav: DRIVER_NAV,
-    footerLinks: DRIVER_NAV.map(({ to, label }) => ({ to, label })),
-  },
-  DONOR: {
+  }),
+  DONOR: roleConfig(DONOR_NAV, {
+    label: 'Donor',
     home: '/donor',
     profile: '/donor/profile',
     notifications: '/donor/notifications',
-    nav: DONOR_NAV,
-    footerLinks: DONOR_NAV.map(({ to, label }) => ({ to, label })),
-  },
-  RECEIVER: {
+  }),
+  RECEIVER: roleConfig(RECEIVER_NAV, {
+    label: 'Receiver',
     home: '/receiver',
     profile: '/receiver/profile',
     notifications: '/receiver/notifications',
-    nav: RECEIVER_NAV,
-    footerLinks: RECEIVER_NAV.map(({ to, label }) => ({ to, label })),
-  },
+  }),
 }
 
 export function getRoleConfig(role) {
