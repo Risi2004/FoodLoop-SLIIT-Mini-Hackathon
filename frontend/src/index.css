@@ -408,10 +408,8 @@ img {
   line-height: 1.15;
 }
 
-.fl-layout button,
-.fl-layout input,
-.fl-layout textarea,
-.fl-layout select {
+/* :where keeps this at element specificity so .ui-btn / .ui-input sizes win */
+:where(.fl-layout) :is(button, input, textarea, select) {
   font: inherit;
 }
 
