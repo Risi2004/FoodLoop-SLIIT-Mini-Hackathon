@@ -1,107 +1,103 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import axios from '../../api/axiosInstance'
+import { AlertCircle, PackageOpen, Plus } from 'lucide-react'
+import AppHead from '../../components/ui/AppHead'
+import EmptyState from '../../components/ui/EmptyState'
+import DonationRow from '../../components/donor/DonationRow'
+import useMyDonations from '../../hooks/useMyDonations'
+import { donationStatus } from '../../utils/donations'
 import './MyDonations.css'
 
-function formatExpiry(value) {
-  if (!value) return 'N/A'
-  return new Date(value).toLocaleDateString()
-}
+const FILTERS = [
+  { key: 'all', label: 'All' },
+  { key: 'active', label: 'Open' },
+  { key: 'fulfilled', label: 'Fully claimed' },
+  { key: 'expired', label: 'Expired' },
+]
 
 export default function MyDonations() {
-  const [donations, setDonations] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const { donations, loading, error, loadedAt } = useMyDonations()
+  const [filter, setFilter] = useState('all')
 
-  useEffect(() => {
-    let active = true
-
-    async function load() {
-      setLoading(true)
-      setError('')
-      try {
-        const res = await axios.get('/donations/mine')
-        if (!active) return
-        setDonations(Array.isArray(res.data) ? res.data : [])
-      } catch (err) {
-        if (!active) return
-        setError(err.response?.data?.error || 'Failed to load donations')
-      } finally {
-        if (active) setLoading(false)
-      }
-    }
-
-    load()
-    return () => {
-      active = false
-    }
-  }, [])
+  const withStatus = donations.map((donation) => ({
+    donation,
+    key: donationStatus(donation, loadedAt).key,
+  }))
+  const countOf = (key) =>
+    key === 'all' ? withStatus.length : withStatus.filter((d) => d.key === key).length
+  const shown = withStatus.filter((d) => filter === 'all' || d.key === filter)
 
   return (
-    <div className="my-donations">
-      <div className="page my-donations__inner">
-        <header className="my-donations__intro fl-hero-on-dark">
-          <div>
-            <h1>My Donations</h1>
-            <p>Track surplus you have posted and what is still available.</p>
-          </div>
-          <Link to="/donor/new" className="my-donations__cta">
-            New Donation
-          </Link>
-        </header>
+    <div className="app-page my-donations">
+      <div className="ui-container">
+        <AppHead
+          title="My donations"
+          subtitle="Everything you’ve posted, and how much of each is still left to claim."
+          actions={
+            <Link to="/donor/new" className="ui-btn ui-btn--primary">
+              <Plus size={16} strokeWidth={1.8} />
+              Donate food
+            </Link>
+          }
+        />
 
-        {loading && <p className="my-donations__status">Loading your donations...</p>}
-        {error && <p className="my-donations__error">{error}</p>}
-
-        {!loading && !error && donations.length === 0 && (
-          <div className="my-donations__empty">
-            <h2>No donations yet</h2>
-            <p>Post your first surplus listing and start creating impact.</p>
-            <Link to="/donor/new">Start Donating with AI</Link>
+        {loading && (
+          <div className="app-panel my-donations__loading" aria-label="Loading donations">
+            <div className="ui-skeleton" />
+            <div className="ui-skeleton" />
+            <div className="ui-skeleton" />
+            <div className="ui-skeleton" />
           </div>
         )}
 
-        {!loading && donations.length > 0 && (
-          <div className="my-donations__grid">
-            {donations.map((donation) => (
-              <article key={donation._id} className="donation-card">
-                <div className="donation-card__head">
-                  <h2>{donation.foodName}</h2>
-                  <span className={`donation-card__badge status-${donation.status || 'active'}`}>
-                    {donation.status || 'active'}
-                  </span>
-                </div>
-
-                <dl className="donation-card__meta">
-                  <div>
-                    <dt>Total</dt>
-                    <dd>
-                      {donation.totalQuantity} {donation.unit}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Remaining</dt>
-                    <dd>
-                      {donation.remainingQuantity ?? donation.totalQuantity} {donation.unit}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Expires</dt>
-                    <dd>{formatExpiry(donation.expiryDate)}</dd>
-                  </div>
-                </dl>
-
-                <p className="donation-card__address">
-                  <strong>Pickup</strong>
-                  {donation.pickupAddress}
-                </p>
-
-                {donation.description && (
-                  <p className="donation-card__desc">{donation.description}</p>
-                )}
-              </article>
-            ))}
+        {!loading && error && (
+          <div className="ui-alert ui-alert--danger" role="alert">
+            <AlertCircle size={16} strokeWidth={1.8} />
+            <span>{error}</span>
           </div>
+        )}
+
+        {!loading && !error && donations.length === 0 && (
+          <EmptyState
+            icon={PackageOpen}
+            title="You haven’t posted anything yet"
+            text="List surplus food and it will show up here, with how much has been claimed."
+          >
+            <Link to="/donor/new" className="ui-btn ui-btn--primary ui-btn--sm">
+              Donate food
+            </Link>
+          </EmptyState>
+        )}
+
+        {!loading && donations.length > 0 && (
+          <>
+            <div className="ui-tabs my-donations__filters" role="group" aria-label="Filter by status">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  className={filter === f.key ? 'is-active' : ''}
+                  aria-pressed={filter === f.key}
+                  onClick={() => setFilter(f.key)}
+                >
+                  {f.label}
+                  <span className="ui-tabs__count">{countOf(f.key)}</span>
+                </button>
+              ))}
+            </div>
+
+            <section className="app-panel">
+              {shown.length === 0 ? (
+                <p className="ui-body my-donations__none">No donations with this status.</p>
+              ) : (
+                <ul className="donation-list">
+                  {shown.map(({ donation }) => (
+                    <DonationRow key={donation._id} donation={donation} now={loadedAt} />
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
         )}
       </div>
     </div>
