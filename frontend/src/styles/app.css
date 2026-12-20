@@ -395,3 +395,21 @@
     grid-template-columns: 1fr;
   }
 }
+
+.app-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.ui-input[readonly] {
+  background: var(--ui-band);
+  border-color: transparent;
+  color: var(--ui-muted);
+  cursor: default;
+}
+
+.ui-input[readonly]:focus {
+  box-shadow: none;
+}
