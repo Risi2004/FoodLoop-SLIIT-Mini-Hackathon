@@ -1,163 +1,129 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { AlertCircle, History, Truck } from 'lucide-react'
+import AppHead from '../components/ui/AppHead'
+import EmptyState from '../components/ui/EmptyState'
+import PickupRow from '../components/pickups/PickupRow'
 import { getMyDriver } from '../api/drivers'
 import { getMyPickups } from '../api/pickups'
-import StatCard from '../components/pickups/StatCard'
-import ImpactProgress from '../components/pickups/ImpactProgress'
-import InTransitBanner from '../components/pickups/InTransitBanner'
-import HistoryCard from '../components/pickups/HistoryCard'
+import { formatKm } from '../utils/pickups'
 import './MyPickups.css'
 
-const truckIcon = (
-  <svg viewBox="0 0 24 24" width="18" height="18">
-    <path
-      fill="currentColor"
-      d="M3 7h11v8H3Zm12 2h2.2l2.3 3H20v3h-1.1a2.5 2.5 0 0 1-4.8 0H9.9a2.5 2.5 0 0 1-4.8 0H3v-1h17v-4.2L17.8 9H15Z"
-    />
-  </svg>
-)
-
-const routeIcon = (
-  <svg viewBox="0 0 24 24" width="18" height="18">
-    <path
-      fill="currentColor"
-      d="M6 4a3 3 0 1 1-2 5.8V12a4 4 0 0 0 4 4h4a6 6 0 0 1 6 6v.2a3 3 0 1 1-2 0V18a4 4 0 0 0-4-4H8a6 6 0 0 1-6-6V9.8A3 3 0 0 1 6 4Z"
-    />
-  </svg>
-)
-
-function formatStatus(status) {
-  if (status === 'in_transit') return 'In Transit'
-  if (status === 'completed') return 'Supplied'
-  return status
-}
-
-function formatDeliveredLabel(updatedAt) {
-  if (!updatedAt) return 'Delivered recently'
-  const date = new Date(updatedAt)
-  return `Delivered ${date.toLocaleDateString()}`
-}
-
 export default function MyPickups() {
-  const [stats, setStats] = useState(null)
-  const [inTransit, setInTransit] = useState([])
-  const [completed, setCompleted] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [state, setState] = useState({
+    stats: null,
+    inTransit: [],
+    completed: [],
+    loading: true,
+    error: '',
+  })
 
   useEffect(() => {
     let active = true
-
-    async function load() {
-      setLoading(true)
-      setError('')
-      try {
-        const [driver, pickups] = await Promise.all([
-          getMyDriver(),
-          getMyPickups(),
-        ])
-
+    Promise.all([getMyDriver(), getMyPickups()])
+      .then(([driver, pickups]) => {
         if (!active) return
-
-        setStats(driver.stats || {})
-        setInTransit(
-          (pickups.inTransit || []).map((pickup) => ({
-            id: pickup._id,
-            trackingId: pickup.trackingId,
-            donorName: pickup.donorName,
-            itemLabel: pickup.itemLabel,
-            weightKg: pickup.weightKg,
-            distanceKm: pickup.distanceKm,
-            etaMinutes: pickup.etaMinutes ?? 15,
-            status: formatStatus(pickup.status),
-          }))
-        )
-        setCompleted(
-          (pickups.completed || []).map((pickup) => ({
-            id: pickup._id,
-            donorName: pickup.donorName,
-            itemLabel: pickup.itemLabel,
-            weightKg: pickup.weightKg,
-            distanceKm: pickup.distanceKm,
-            deliveredLabel: formatDeliveredLabel(pickup.updatedAt),
-          }))
-        )
-      } catch (err) {
+        setState({
+          stats: driver?.stats || {},
+          inTransit: pickups?.inTransit || [],
+          completed: pickups?.completed || [],
+          loading: false,
+          error: '',
+        })
+      })
+      .catch((err) => {
         if (!active) return
-        setError(err.message || 'Failed to load pickups')
-      } finally {
-        if (active) setLoading(false)
-      }
-    }
-
-    load()
+        setState((prev) => ({
+          ...prev,
+          loading: false,
+          error: err.message || 'We couldn’t load your pickups. Try again in a moment.',
+        }))
+      })
     return () => {
       active = false
     }
   }, [])
 
-  const activePickup = inTransit[0] || null
+  const { stats, inTransit, completed, loading, error } = state
+  const show = (value) => (loading || error ? '–' : value)
 
   return (
-    <div className="my-pickups-page">
-      <div className="page my-pickups-page__inner my-pickups-page__layout">
-        <aside className="my-pickups-sidebar">
-          <h1>My pickups</h1>
+    <div className="app-page my-pickups">
+      <div className="ui-container">
+        <AppHead
+          title="My pickups"
+          subtitle="Deliveries you’ve taken on, and the ones you’ve finished."
+          actions={
+            <Link to="/delivery" className="ui-btn ui-btn--outline">
+              Find more pickups
+            </Link>
+          }
+        />
 
-          <StatCard
-            label="Deliveries Completed"
-            value={stats?.deliveriesCompleted ?? '—'}
-            trend="+12% this month"
-            icon={truckIcon}
-          />
-          <StatCard
-            label="Distance Traveled"
-            value={
-              stats
-                ? `${Number(stats.distanceKm || 0).toFixed(1)} KM`
-                : '—'
-            }
-            trend="+5% vs average"
-            icon={routeIcon}
-          />
-          <ImpactProgress
-            current={stats?.impactCurrent ?? 0}
-            goal={stats?.impactGoal ?? 15}
-            badge={stats?.impactBadge ?? 'Community Hero'}
-          />
-        </aside>
+        {error && (
+          <div className="ui-alert ui-alert--danger my-pickups__error" role="alert">
+            <AlertCircle size={16} strokeWidth={1.8} />
+            <span>{error}</span>
+          </div>
+        )}
 
-        <div className="my-pickups-main">
-          {error && <p className="my-pickups-error">{error}</p>}
-          {loading && <p className="my-pickups-status">Loading your pickups...</p>}
-
-          <section className="my-pickups-section">
-            <h2>In Transit Pickups</h2>
-            {activePickup ? (
-              <InTransitBanner pickup={activePickup} />
-            ) : (
-              !loading && (
-                <p className="my-pickups-empty">No pickups in transit right now.</p>
-              )
-            )}
-          </section>
-
-          <section className="my-pickups-section">
-            <h2>Completed History</h2>
-            {completed.length > 0 ? (
-              <div className="my-pickups-history">
-                {completed.map((pickup) => (
-                  <HistoryCard key={pickup.id} pickup={pickup} />
-                ))}
-              </div>
-            ) : (
-              !loading && (
-                <p className="my-pickups-empty">No completed deliveries yet.</p>
-              )
-            )}
-          </section>
+        <div className="app-stats my-pickups__stats">
+          <div className="app-stat">
+            <span className="app-stat__label">Deliveries done</span>
+            <strong className="app-stat__value">{show(stats?.deliveriesCompleted ?? 0)}</strong>
+          </div>
+          <div className="app-stat">
+            <span className="app-stat__label">Distance driven</span>
+            <strong className="app-stat__value">{show(formatKm(stats?.distanceKm ?? 0))}</strong>
+          </div>
+          <div className="app-stat">
+            <span className="app-stat__label">Meals delivered</span>
+            <strong className="app-stat__value">{show(stats?.mealsSaved ?? 0)}</strong>
+            <span className="app-stat__note">Estimated from weight</span>
+          </div>
         </div>
+
+        <section className="app-panel my-pickups__section">
+          <div className="app-panel__head">
+            <h2 className="app-panel__title">On the way</h2>
+          </div>
+          {loading ? (
+            <div className="ui-skeleton my-pickups__skeleton" />
+          ) : inTransit.length === 0 ? (
+            <EmptyState
+              icon={Truck}
+              title="Nothing in progress"
+              text="Take a pickup from Deliveries and it will show here until it’s delivered."
+            />
+          ) : (
+            <ul className="pickup-list">
+              {inTransit.map((pickup) => (
+                <PickupRow key={pickup._id} pickup={pickup} />
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="app-panel my-pickups__section">
+          <div className="app-panel__head">
+            <h2 className="app-panel__title">Delivered</h2>
+            {!loading && completed.length > 0 && (
+              <span className="ui-small">{completed.length} in total</span>
+            )}
+          </div>
+          {loading ? (
+            <div className="ui-skeleton my-pickups__skeleton" />
+          ) : completed.length === 0 ? (
+            <EmptyState icon={History} title="No deliveries yet" text="Finished deliveries are listed here." />
+          ) : (
+            <ul className="pickup-list">
+              {completed.map((pickup) => (
+                <PickupRow key={pickup._id} pickup={pickup} />
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </div>
   )
 }
-
