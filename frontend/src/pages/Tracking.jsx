@@ -181,8 +181,8 @@ export default function Tracking() {
         progressRef.current = Math.min(0.97, progressRef.current + 0.04)
         const next = interpolateRoute(route, progressRef.current)
         if (!next) return
+        // A preview only: simulated positions are never sent as the driver's location
         setLiveDriver(next)
-        pushLocation(next)
       }, 2500)
     }
 
