@@ -1,70 +1,91 @@
 .pickup-card {
-  background: var(--fl-surface);
-  border: 1px solid var(--fl-border);
-  border-radius: var(--fl-radius);
-  padding: 1rem 1.05rem 1.05rem;
-  box-shadow: var(--fl-shadow);
+  display: grid;
+  gap: 12px;
+  padding: 20px 22px;
+  border-radius: var(--ui-radius);
+  border: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.pickup-card:hover {
+  border-color: var(--ui-line-strong);
+}
+
+.pickup-card.is-selected {
+  border-color: var(--ui-green);
+  box-shadow: 0 0 0 3px var(--ui-green-soft);
 }
 
 .pickup-card__top {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 16px;
 }
 
-.pickup-card__title {
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--fl-text);
-}
-
-.pickup-card__distance {
-  flex-shrink: 0;
-  font-size: 0.82rem;
+.pickup-card .pickup-card__title {
+  font-size: 1.0625rem;
   font-weight: 600;
-  color: var(--fl-text-muted);
+  letter-spacing: -0.015em;
+}
+
+.pickup-card__title button {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.pickup-card__title button:focus-visible {
+  outline: 2px solid var(--ui-green);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.pickup-card__trip {
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ui-green-strong);
 }
 
 .pickup-card__meta {
-  margin-top: 0.35rem;
-  font-size: 0.9rem;
-  color: var(--fl-text-muted);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 0.8125rem;
+  color: var(--ui-muted);
 }
 
-.pickup-card__expiry {
-  margin-top: 0.55rem;
-  display: inline-flex;
+.pickup-card__meta li {
+  display: flex;
   align-items: center;
-  gap: 0.35rem;
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--fl-danger);
+  gap: 8px;
 }
 
-.pickup-card__confirm {
-  margin-top: 0.9rem;
-  width: 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  border: none;
-  border-radius: var(--fl-radius-sm);
-  padding: 0.7rem 1rem;
-  background: var(--fl-green-800);
-  color: var(--fl-text-on-dark);
-  font-weight: 700;
-  font-size: 0.92rem;
-  cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+.pickup-card__meta svg {
+  flex-shrink: 0;
+  color: var(--ui-faint);
 }
 
-.pickup-card__confirm:hover {
-  background: var(--fl-green-700);
+.pickup-card__meta li.is-urgent {
+  color: #7a5412;
 }
 
-.pickup-card__confirm:active {
-  transform: translateY(1px);
+.pickup-card__meta li.is-urgent svg {
+  color: currentColor;
+}
+
+.pickup-card__take {
+  justify-self: start;
+  margin-top: 4px;
+}
+
+@media (max-width: 520px) {
+  .pickup-card__take {
+    justify-self: stretch;
+  }
 }

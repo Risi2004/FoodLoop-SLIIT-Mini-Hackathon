@@ -1,65 +1,62 @@
+import { Clock, MapPin, Navigation, Package } from 'lucide-react'
+import { formatDuration, formatKm } from '../../utils/pickups'
 import './PickupCard.css'
 
-function formatTimeLeft(minutes) {
-  if (minutes < 60) return `${minutes}m`
-  if (minutes < 60 * 24) {
-    const hours = Math.floor(minutes / 60)
-    const rest = minutes % 60
-    return rest ? `${hours}h ${rest}m` : `${hours}h`
-  }
-  const days = Math.floor(minutes / (60 * 24))
-  const hours = Math.floor((minutes % (60 * 24)) / 60)
-  return hours ? `${days}d ${hours}h` : `${days}d`
-}
-
-export default function PickupCard({ pickup, onConfirm, confirming = false }) {
-  const {
-    donorName,
-    itemLabel,
-    weightKg,
-    distanceKm,
-    expiresInMinutes,
-  } = pickup
+/** One pickup waiting for a driver. Clicking the card selects it; the button takes it. */
+export default function PickupCard({ pickup, selected, onSelect, onConfirm, confirming = false }) {
+  const { donorName, itemLabel, weightKg, distanceKm, locationLabel, recipientLabel, expiresInMinutes } =
+    pickup
+  const urgent = expiresInMinutes != null && expiresInMinutes <= 120
 
   return (
-    <article className="pickup-card">
+    <article
+      className={`pickup-card${selected ? ' is-selected' : ''}`}
+      onClick={() => onSelect?.(pickup.id)}
+    >
       <div className="pickup-card__top">
-        <h3 className="pickup-card__title">{donorName}</h3>
-        <span className="pickup-card__distance">{distanceKm} km trip</span>
+        <h3 className="pickup-card__title">
+          <button type="button" onClick={() => onSelect?.(pickup.id)} aria-pressed={selected}>
+            {donorName}
+          </button>
+        </h3>
+        <span className="pickup-card__trip">{formatKm(distanceKm)} trip</span>
       </div>
 
-      <p className="pickup-card__meta">
-        {itemLabel} • {weightKg} kg
-      </p>
-
-      {expiresInMinutes !== null && expiresInMinutes !== undefined && (
-        <p className="pickup-card__expiry">
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 10.6V7h-2v7h6v-2Z"
-            />
-          </svg>
-          Expires in {formatTimeLeft(expiresInMinutes)}
-        </p>
-      )}
+      <ul className="pickup-card__meta">
+        <li>
+          <Package size={14} strokeWidth={1.7} aria-hidden="true" />
+          {itemLabel} · {weightKg} kg
+        </li>
+        {locationLabel && (
+          <li>
+            <MapPin size={14} strokeWidth={1.7} aria-hidden="true" />
+            From {locationLabel}
+          </li>
+        )}
+        {recipientLabel && (
+          <li>
+            <Navigation size={14} strokeWidth={1.7} aria-hidden="true" />
+            To {recipientLabel}
+          </li>
+        )}
+        {expiresInMinutes != null && (
+          <li className={urgent ? 'is-urgent' : ''}>
+            <Clock size={14} strokeWidth={1.7} aria-hidden="true" />
+            {expiresInMinutes === 0 ? 'Expired' : `Expires in ${formatDuration(expiresInMinutes)}`}
+          </li>
+        )}
+      </ul>
 
       <button
         type="button"
-        className="pickup-card__confirm"
+        className="ui-btn ui-btn--primary ui-btn--sm pickup-card__take"
         disabled={confirming}
         onClick={(event) => {
           event.stopPropagation()
           onConfirm?.(pickup)
         }}
       >
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <path
-            fill="currentColor"
-            d="M3 7h11v8H3Zm12 2h2.2l2.3 3H20v3h-1.1a2.5 2.5 0 0 1-4.8 0H9.9a2.5 2.5 0 0 1-4.8 0H3v-1h17v-4.2L17.8 9H15Zm-9.5 8.5A1.5 1.5 0 1 0 7 17a1.5 1.5 0 0 0-1.5 1.5Zm9 0A1.5 1.5 0 1 0 16 17a1.5 1.5 0 0 0-1.5 1.5Z"
-          />
-        </svg>
-        {confirming ? 'Confirming...' : 'Confirm pickup'}
+        {confirming ? 'Taking…' : 'Take this pickup'}
       </button>
     </article>
   )
