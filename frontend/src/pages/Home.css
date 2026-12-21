@@ -1,1 +1,104 @@
-/* Driver home uses shared styles/roleHome.css */
+.driver-home__error {
+  margin-bottom: 20px;
+}
+
+.driver-home__stats {
+  margin-bottom: 20px;
+}
+
+.driver-home__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+
+.driver-home__skeleton {
+  height: 150px;
+}
+
+.driver-current {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+
+.driver-current__top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.driver-current .driver-current__name {
+  margin: 10px 0 4px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.driver-current__id {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.driver-current__meta {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-size: 0.8125rem;
+  color: var(--ui-muted);
+}
+
+.driver-current__meta li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.driver-current__meta svg {
+  color: var(--ui-faint);
+}
+
+.driver-home__how ol {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.driver-home__how li {
+  display: flex;
+  gap: 12px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ui-ink-2);
+}
+
+.driver-home__num {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ui-green-soft);
+  color: var(--ui-green-strong);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.driver-home__how a {
+  color: var(--ui-green);
+  font-weight: 500;
+}
+
+@media (max-width: 900px) {
+  .driver-home__grid {
+    grid-template-columns: 1fr;
+  }
+}
