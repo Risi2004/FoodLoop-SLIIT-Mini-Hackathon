@@ -1,188 +1,191 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { AlertCircle, ArrowLeft, Check, Printer, Share2 } from 'lucide-react'
+import EmptyState from '../components/ui/EmptyState'
 import { getTracking } from '../api/pickups'
+import authService from '../services/auth.service'
+import { formatKm } from '../utils/pickups'
 import './DigitalReceipt.css'
+
+const VEHICLES = { scooter: 'Scooter', motorcycle: 'Motorcycle', car: 'Car', truck: 'Truck' }
+
+function toReceipt(pickup) {
+  const vehicle = [VEHICLES[pickup.driver?.vehicleType] || pickup.driver?.vehicleType, pickup.driver?.vehicleNumber]
+    .filter(Boolean)
+    .join(' · ')
+  return {
+    id: pickup.trackingId,
+    delivered: pickup.status === 'completed',
+    issuedAt: pickup.updatedAt,
+    donor: pickup.donorName,
+    receiver: pickup.recipientLabel || 'Community receiver',
+    driver: pickup.driver?.name || 'Volunteer driver',
+    item: `${pickup.itemLabel} · ${pickup.weightKg} kg`,
+    pickupAddress: pickup.locationLabel,
+    vehicle,
+    distanceKm: pickup.distanceKm,
+    // Same estimate the server uses for a driver's meals total: two meals per kg
+    meals: Math.max(1, Math.round((pickup.weightKg || 1) * 2)),
+  }
+}
 
 export default function DigitalReceipt() {
   const { id } = useParams()
-  const [pickup, setPickup] = useState(null)
-  const [loading, setLoading] = useState(Boolean(id))
-  const [error, setError] = useState('')
+  const [state, setState] = useState({ receipt: null, loading: Boolean(id), error: '' })
+  const [copied, setCopied] = useState(false)
+  const isDriver = authService.getUser()?.role === 'DRIVER'
 
   useEffect(() => {
     if (!id) return undefined
-
     let active = true
-    async function load() {
-      setLoading(true)
-      setError('')
-      try {
-        const data = await getTracking(id)
-        if (!active) return
-        setPickup(data)
-      } catch (err) {
-        if (!active) return
-        setError(err.message || 'Receipt not found')
-      } finally {
-        if (active) setLoading(false)
-      }
-    }
-
-    load()
+    getTracking(id)
+      .then((pickup) => {
+        if (active) setState({ receipt: toReceipt(pickup), loading: false, error: '' })
+      })
+      .catch((err) => {
+        if (active) {
+          setState({ receipt: null, loading: false, error: err.message || 'We couldn’t find this receipt.' })
+        }
+      })
     return () => {
       active = false
     }
   }, [id])
 
-  const receipt = useMemo(() => {
-    if (!pickup) return null
-
-    const peopleFed = Math.max(1, Math.round((pickup.weightKg || 1) * 2))
-    return {
-      id: pickup.trackingId,
-      issuedAt: pickup.updatedAt || new Date().toISOString(),
-      donor: pickup.donorName,
-      receiver: pickup.recipientLabel || 'Community recipient',
-      driver: pickup.driver?.name || 'Volunteer Driver',
-      foodName: pickup.itemLabel,
-      quantity: `${pickup.weightKg} kg`,
-      pickupAddress: pickup.locationLabel || 'Pickup location',
-      dropoffAddress: pickup.recipientLabel || 'Drop-off location',
-      status: pickup.status === 'completed' ? 'Delivered' : pickup.status,
-      distanceKm: pickup.distanceKm,
-      peopleFed,
-      methaneSavedKg: Number(((pickup.weightKg || 1) * 0.05).toFixed(2)),
-      vehicleType: pickup.driver?.vehicleType || 'scooter',
-      vehicleNumber: pickup.driver?.vehicleNumber || '—',
-    }
-  }, [pickup])
-
-  function handlePrint() {
-    window.print()
-  }
+  const { receipt, loading, error } = state
 
   function handleShare() {
     if (!receipt) return
-    const text = `FoodLoop impact: an estimated ${receipt.peopleFed} people fed from ${receipt.foodName} (${receipt.id})`
+    const text = `FoodLoop delivery ${receipt.id}: ${receipt.item} from ${receipt.donor} to ${receipt.receiver}.`
+    const url = window.location.href
     if (navigator.share) {
-      navigator.share({ title: 'FoodLoop Impact', text }).catch(() => {})
+      navigator.share({ title: 'FoodLoop delivery receipt', text, url }).catch(() => {})
     } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(text).catch(() => {})
+      navigator.clipboard
+        .writeText(`${text} ${url}`)
+        .then(() => {
+          setCopied(true)
+          window.setTimeout(() => setCopied(false), 2000)
+        })
+        .catch(() => {})
     }
   }
 
   return (
-    <div className="digital-receipt">
-      <div className="page digital-receipt__inner">
-        <div className="digital-receipt__toolbar no-print fl-hero-on-dark">
-          <div>
-            <Link to="/my-pickups" className="digital-receipt__back">
-              Back to My pickups
+    <div className="app-page receipt-page">
+      <div className="ui-container">
+        <div className="receipt-page__bar no-print">
+          {isDriver ? (
+            <Link to="/my-pickups" className="app-head__back">
+              <ArrowLeft size={15} strokeWidth={1.8} />
+              My pickups
             </Link>
-            <h1>
-              {receipt?.status === 'Delivered'
-                ? 'Donation Successfully Completed'
-                : 'Delivery Receipt'}
-            </h1>
-            {receipt?.status === 'Delivered' && (
-              <p className="digital-receipt__subtitle">
-                Your contribution has reached those in need.
-              </p>
-            )}
-          </div>
-          <div className="digital-receipt__toolbar-actions">
-            <button type="button" className="btn-secondary" onClick={handlePrint}>
-              PDF / Print
-            </button>
-            <button type="button" className="btn-lime" onClick={handleShare}>
-              Share Impact
-            </button>
-          </div>
+          ) : (
+            <span />
+          )}
+          {receipt && (
+            <div className="receipt-page__actions">
+              <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => window.print()}>
+                <Printer size={15} strokeWidth={1.8} />
+                Print or save as PDF
+              </button>
+              <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" onClick={handleShare}>
+                <Share2 size={15} strokeWidth={1.8} />
+                {copied ? 'Link copied' : 'Share'}
+              </button>
+            </div>
+          )}
         </div>
 
-        {loading && <p className="digital-receipt__status">Loading receipt...</p>}
-        {error && <p className="digital-receipt__error">{error}</p>}
+        {loading && <div className="ui-skeleton receipt-page__skeleton" />}
 
-        {!loading && !receipt && !error && (
-          <p className="digital-receipt__status">
-            Open a receipt from a completed delivery in My pickups.
-          </p>
+        {!loading && error && (
+          <div className="ui-alert ui-alert--danger" role="alert">
+            <AlertCircle size={16} strokeWidth={1.8} />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {!loading && !id && (
+          <EmptyState
+            title="No receipt selected"
+            text="Open a receipt from a finished delivery in My pickups."
+          />
         )}
 
         {!loading && receipt && (
-          <article className="digital-receipt__card page-stub">
-            <header className="digital-receipt__brand">
-              <div className="digital-receipt__check" aria-hidden="true">
-                ✓
-              </div>
-              <p>FoodLoop</p>
-              <h2>Donation Delivery Receipt</h2>
-              <span className="digital-receipt__badge">
-                Journey Status: {receipt.status}
+          <article className="receipt">
+            <header className="receipt__head">
+              <span className={`receipt__mark${receipt.delivered ? '' : ' is-pending'}`} aria-hidden="true">
+                <Check size={22} strokeWidth={2.2} />
               </span>
-              <span>Receipt #{receipt.id}</span>
+              <p className="receipt__brand">FoodLoop delivery receipt</p>
+              <h1 className="receipt__title">
+                {receipt.delivered ? 'Delivered' : 'Not delivered yet'}
+              </h1>
+              <p className="ui-small">
+                {receipt.id}
+                {receipt.delivered && receipt.issuedAt && (
+                  <>
+                    {' · '}
+                    {new Date(receipt.issuedAt).toLocaleString('en-GB', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })}
+                  </>
+                )}
+              </p>
             </header>
 
-            <dl className="digital-receipt__grid">
+            <dl className="receipt__grid">
               <div>
-                <dt>Delivered</dt>
-                <dd>{new Date(receipt.issuedAt).toLocaleString()}</dd>
+                <dt>Food</dt>
+                <dd>{receipt.item}</dd>
               </div>
               <div>
                 <dt>Donor</dt>
                 <dd>{receipt.donor}</dd>
               </div>
               <div>
-                <dt>Receiver</dt>
+                <dt>Delivered to</dt>
                 <dd>{receipt.receiver}</dd>
               </div>
               <div>
                 <dt>Driver</dt>
                 <dd>{receipt.driver}</dd>
               </div>
-              <div>
-                <dt>Item</dt>
-                <dd>
-                  {receipt.foodName} · {receipt.quantity}
-                </dd>
-              </div>
-              <div>
-                <dt>Vehicle</dt>
-                <dd>
-                  {receipt.vehicleType} · {receipt.vehicleNumber}
-                </dd>
-              </div>
-              <div>
-                <dt>Pickup</dt>
-                <dd>{receipt.pickupAddress}</dd>
-              </div>
-              <div>
-                <dt>Drop-off</dt>
-                <dd>{receipt.dropoffAddress}</dd>
-              </div>
+              {receipt.pickupAddress && (
+                <div>
+                  <dt>Picked up from</dt>
+                  <dd>{receipt.pickupAddress}</dd>
+                </div>
+              )}
+              {receipt.vehicle && (
+                <div>
+                  <dt>Vehicle</dt>
+                  <dd>{receipt.vehicle}</dd>
+                </div>
+              )}
             </dl>
 
-            <div className="digital-receipt__impact">
-              <article>
-                <span>Distance Traveled</span>
-                <strong>{receipt.distanceKm ? `${Number(receipt.distanceKm).toFixed(1)} KM` : '—'}</strong>
-              </article>
-              <article>
-                <span>Est. People Fed</span>
-                <strong>{receipt.peopleFed}</strong>
-              </article>
-              <article>
-                <span>Est. Methane Saved</span>
-                <strong>{receipt.methaneSavedKg} KG</strong>
-              </article>
+            <div className="receipt__numbers">
+              <div>
+                <span>Distance</span>
+                <strong>{receipt.distanceKm ? formatKm(receipt.distanceKm) : '—'}</strong>
+              </div>
+              <div>
+                <span>Meals (estimated)</span>
+                <strong>{receipt.meals}</strong>
+              </div>
             </div>
 
-            <footer className="digital-receipt__footer">
-              <p>
-                This receipt confirms redistribution facilitated through FoodLoop. Thank
-                you for keeping surplus food in the community loop.
-              </p>
-            </footer>
+            <p className="receipt__note">
+              Meals are estimated at two per kilogram. Thank you for keeping good food out of
+              landfill.
+            </p>
           </article>
         )}
       </div>
