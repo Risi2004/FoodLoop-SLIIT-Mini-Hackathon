@@ -6,7 +6,7 @@ import EmptyState from '../components/ui/EmptyState'
 import { getMyDriver } from '../api/drivers'
 import { getAvailablePickups, getMyPickups } from '../api/pickups'
 import { useAuth } from '../context/AuthContext'
-import { displayNameOf, readStoredUser } from '../utils/profile'
+import { displayNameOf } from '../utils/profile'
 import { formatKm } from '../utils/pickups'
 import './Home.css'
 
@@ -47,7 +47,7 @@ export default function Home() {
   }, [])
 
   const { driver, available, inTransit, loading, error } = state
-  const name = driver?.name || displayNameOf({ ...readStoredUser(), ...user })
+  const name = driver?.name || displayNameOf(user)
   const stats = driver?.stats || {}
   const current = inTransit[0]
   const show = (value) => (loading || error ? '–' : value)

@@ -151,6 +151,48 @@ class AuthService {
   }
 
   /**
+   * Save a donor's or receiver's own name, phone and address on the server,
+   * then store the updated account so every screen shows the new details.
+   */
+  async updateProfile({ name, contactNo, address }) {
+    const token = this.getToken();
+    if (!token) throw new Error('You’re signed out. Log in again to save your profile.');
+
+    const response = await request(`${API_BASE_URL}/auth/me`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ name, contactNo, address })
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.message || 'We couldn’t save your changes. Try again.');
+    }
+
+    const user = data.data?.user;
+    if (user) this.setAuth({ user });
+    return user;
+  }
+
+  /**
+   * Re-read the signed-in account from the server and store it, so changes
+   * made on another device show here. Fails quietly: the stored copy stays.
+   */
+  async refreshProfile() {
+    try {
+      const user = await this.getProfile();
+      if (user && JSON.stringify(user) !== localStorage.getItem('foodloop_user')) {
+        this.setAuth({ user });
+      }
+    } catch {
+      // Offline or signed out: keep showing what we have
+    }
+  }
+
+  /**
    * Check email availability in real-time
    */
   async checkEmail(email) {

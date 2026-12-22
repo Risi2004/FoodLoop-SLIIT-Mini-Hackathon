@@ -3,12 +3,14 @@ import ProfileCard from '../../components/ui/ProfileCard'
 import { useAuth } from '../../context/AuthContext'
 import useMyClaims from '../../hooks/useMyClaims'
 import { claimStatus } from '../../utils/claims'
-import { mergeReceiverProfile } from '../../utils/profile'
+import useFreshProfile from '../../hooks/useFreshProfile'
+import { displayNameOf, receiverProfileOf } from '../../utils/profile'
 import './ReceiverProfile.css'
 
 export default function ReceiverProfile() {
   const { user } = useAuth()
-  const profile = mergeReceiverProfile(user)
+  useFreshProfile()
+  const profile = receiverProfileOf(user)
   const { claims, loading, error } = useMyClaims()
   const show = (n) => (loading || error ? '–' : n)
   const delivered = claims.filter((c) => claimStatus(c).key === 'delivered').length
@@ -21,7 +23,7 @@ export default function ReceiverProfile() {
     <div className="app-page app-page--narrow receiver-profile">
       <div className="ui-container">
         <ProfileCard
-          name={profile.name}
+          name={profile.name || displayNameOf(user)}
           roleLabel={joined ? `Community receiver · Joined ${joined}` : 'Community receiver'}
           editTo="/receiver/profile/edit"
           details={[

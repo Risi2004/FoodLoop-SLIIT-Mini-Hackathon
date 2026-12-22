@@ -2,14 +2,16 @@ import { Link } from 'react-router-dom'
 import ProfileCard from '../../components/ui/ProfileCard'
 import useMyDonations from '../../hooks/useMyDonations'
 import { useAuth } from '../../context/AuthContext'
-import { displayNameOf, readStoredUser } from '../../utils/profile'
+import useFreshProfile from '../../hooks/useFreshProfile'
+import { displayNameOf, donorProfileOf } from '../../utils/profile'
 import { donationStatus } from '../../utils/donations'
 import './DonorProfile.css'
 
 export default function DonorProfile() {
   const { user } = useAuth()
   const { donations, loading, error, loadedAt } = useMyDonations()
-  const profile = { ...readStoredUser(), ...user }
+  useFreshProfile()
+  const profile = donorProfileOf(user)
 
   const counts = { active: 0, fulfilled: 0, expired: 0 }
   donations.forEach((donation) => {
@@ -21,13 +23,13 @@ export default function DonorProfile() {
     <div className="app-page app-page--narrow donor-profile">
       <div className="ui-container">
         <ProfileCard
-          name={displayNameOf(profile)}
+          name={profile.name || displayNameOf(user)}
           roleLabel="Food donor"
           editTo="/donor/profile/edit"
           details={[
             { label: 'Email', value: profile.email },
-            { label: 'Phone', value: profile.phone || profile.contactPhone || profile.contactNo },
-            { label: 'Pickup address', value: profile.address || profile.kitchenAddress },
+            { label: 'Phone', value: profile.contactNo },
+            { label: 'Pickup address', value: profile.address },
           ]}
         />
 

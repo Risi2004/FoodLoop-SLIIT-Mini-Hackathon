@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { Bell, ChevronDown, LogOut, Menu, User, X } from 'lucide-react'
 import Logo from '../Logo'
 import authService from '../../services/auth.service'
+import { useAuth } from '../../context/AuthContext'
 import { getRoleConfig } from '../../config/navConfig'
 import { displayNameOf, initialsOf } from '../../utils/profile'
 import './Header.css'
@@ -12,7 +13,9 @@ export default function Header({ role = 'DRIVER' }) {
   const navigate = useNavigate()
   const location = useLocation()
   const config = getRoleConfig(role)
-  const name = displayNameOf(authService.getUser())
+  // From the auth context, so a profile save renames the header straight away
+  const { user } = useAuth()
+  const name = displayNameOf(user)
 
   const [menuOpen, setMenuOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)

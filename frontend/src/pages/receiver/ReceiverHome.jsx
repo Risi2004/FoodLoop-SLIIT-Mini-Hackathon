@@ -8,14 +8,14 @@ import { useAuth } from '../../context/AuthContext'
 import useMyClaims from '../../hooks/useMyClaims'
 import { claimStatus } from '../../utils/claims'
 import { expiryLabel, formatDate } from '../../utils/donations'
-import { displayNameOf, readStoredUser } from '../../utils/profile'
+import { displayNameOf } from '../../utils/profile'
 import './ReceiverHome.css'
 
 const DAY = 24 * 60 * 60 * 1000
 
 export default function ReceiverHome() {
   const { user } = useAuth()
-  const name = displayNameOf({ ...readStoredUser(), ...user })
+  const name = displayNameOf(user)
   const { claims, loading: claimsLoading } = useMyClaims()
   const [state, setState] = useState({ donations: [], loading: true, error: '', loadedAt: 0 })
 
