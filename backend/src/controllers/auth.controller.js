@@ -3,6 +3,7 @@ const ApiResponse = require('../utils/ApiResponse');
 const asyncHandler = require('../utils/asyncHandler');
 const User = require('../models/User');
 const { updateMyProfile } = require('../services/roleProfile.service');
+const notificationPrefs = require('../services/notificationPrefs.service');
 
 class AuthController {
   /**
@@ -56,6 +57,26 @@ class AuthController {
     res.status(200).json(
       new ApiResponse(200, { user }, 'Profile updated.')
     );
+  });
+
+  /**
+   * @desc   Notification ids the signed-in user has dismissed
+   * @route  GET /api/auth/me/dismissed-notifications
+   * @access Private (Authenticated)
+   */
+  getDismissedNotifications = asyncHandler(async (req, res) => {
+    const ids = await notificationPrefs.getDismissed(req.user._id);
+    res.status(200).json(new ApiResponse(200, { ids }, 'Dismissed notifications retrieved.'));
+  });
+
+  /**
+   * @desc   Dismiss notifications for the signed-in user, on every device
+   * @route  POST /api/auth/me/dismissed-notifications
+   * @access Private (Authenticated)
+   */
+  dismissNotifications = asyncHandler(async (req, res) => {
+    const ids = await notificationPrefs.dismiss(req.user._id, req.validatedIds);
+    res.status(200).json(new ApiResponse(200, { ids }, 'Notifications dismissed.'));
   });
 
   /**

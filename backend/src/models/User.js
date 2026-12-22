@@ -111,6 +111,13 @@ const UserSchema = new mongoose.Schema({
     default: null
   },
 
+  // Notification ids this user has cleared, so they stay cleared on every device
+  dismissedNotifications: {
+    type: [String],
+    default: undefined,
+    select: false
+  },
+
   // Password Reset Tokens
   resetPasswordToken: String,
   resetPasswordExpire: Date
@@ -121,6 +128,7 @@ const UserSchema = new mongoose.Schema({
       delete ret.password;
       delete ret.resetPasswordToken;
       delete ret.resetPasswordExpire;
+      delete ret.dismissedNotifications;
       delete ret.__v;
       return ret;
     }
