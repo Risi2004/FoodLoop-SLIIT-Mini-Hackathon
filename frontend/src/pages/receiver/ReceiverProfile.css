@@ -5,7 +5,3 @@
 .receiver-profile__activity .app-panel__head {
   margin-bottom: 12px;
 }
-
-.receiver-profile__activity .app-stats {
-  grid-template-columns: minmax(0, 240px);
-}

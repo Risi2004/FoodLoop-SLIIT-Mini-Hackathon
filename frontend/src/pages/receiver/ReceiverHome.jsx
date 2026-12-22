@@ -5,7 +5,8 @@ import AppHead from '../../components/ui/AppHead'
 import EmptyState from '../../components/ui/EmptyState'
 import { getActiveDonations } from '../../api/donationApi'
 import { useAuth } from '../../context/AuthContext'
-import { readClaims } from '../../utils/claims'
+import useMyClaims from '../../hooks/useMyClaims'
+import { claimStatus } from '../../utils/claims'
 import { expiryLabel, formatDate } from '../../utils/donations'
 import { displayNameOf, readStoredUser } from '../../utils/profile'
 import './ReceiverHome.css'
@@ -15,7 +16,7 @@ const DAY = 24 * 60 * 60 * 1000
 export default function ReceiverHome() {
   const { user } = useAuth()
   const name = displayNameOf({ ...readStoredUser(), ...user })
-  const [claims] = useState(readClaims)
+  const { claims, loading: claimsLoading } = useMyClaims()
   const [state, setState] = useState({ donations: [], loading: true, error: '', loadedAt: 0 })
 
   useEffect(() => {
@@ -79,8 +80,10 @@ export default function ReceiverHome() {
           </div>
           <div className="app-stat">
             <span className="app-stat__label">Your claims</span>
-            <strong className="app-stat__value">{claims.length}</strong>
-            <span className="app-stat__note">Made on this device</span>
+            <strong className="app-stat__value">{claimsLoading ? '–' : claims.length}</strong>
+            <span className="app-stat__note">
+              {claims.filter((c) => claimStatus(c).key === 'delivered').length} delivered so far
+            </span>
           </div>
         </div>
 
@@ -153,7 +156,9 @@ export default function ReceiverHome() {
                 </Link>
               )}
             </div>
-            {claims.length === 0 ? (
+            {claimsLoading ? (
+              <div className="ui-skeleton receiver-home__claims-skeleton" />
+            ) : claims.length === 0 ? (
               <div className="receiver-home__no-claims">
                 <p className="ui-body">You haven’t claimed anything yet.</p>
                 <Link to="/receiver/find" className="ui-btn ui-btn--outline ui-btn--sm">
@@ -163,14 +168,18 @@ export default function ReceiverHome() {
               </div>
             ) : (
               <ul className="receiver-home__claims">
-                {claims.slice(0, 4).map((claim, i) => (
-                  <li key={`${claim.id}-${claim.at}-${i}`}>
-                    <span className="receiver-home__claim-name">{claim.foodName}</span>
-                    <span className="ui-small">
-                      {claim.quantity} {claim.unit || ''} · {formatDate(claim.at)}
-                    </span>
-                  </li>
-                ))}
+                {claims.slice(0, 4).map((claim) => {
+                  const status = claimStatus(claim)
+                  return (
+                    <li key={claim._id}>
+                      <span className="receiver-home__claim-name">{claim.foodName}</span>
+                      <span className="ui-small">
+                        {claim.quantity} {claim.unit} · {formatDate(claim.claimedAt)}
+                      </span>
+                      <span className={`ui-badge ui-badge--${status.tone}`}>{status.label}</span>
+                    </li>
+                  )
+                })}
               </ul>
             )}
           </aside>

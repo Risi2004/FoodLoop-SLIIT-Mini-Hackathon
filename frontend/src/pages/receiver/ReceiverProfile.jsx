@@ -1,15 +1,17 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import ProfileCard from '../../components/ui/ProfileCard'
 import { useAuth } from '../../context/AuthContext'
-import { readClaims } from '../../utils/claims'
+import useMyClaims from '../../hooks/useMyClaims'
+import { claimStatus } from '../../utils/claims'
 import { mergeReceiverProfile } from '../../utils/profile'
 import './ReceiverProfile.css'
 
 export default function ReceiverProfile() {
   const { user } = useAuth()
   const profile = mergeReceiverProfile(user)
-  const [claims] = useState(readClaims)
+  const { claims, loading, error } = useMyClaims()
+  const show = (n) => (loading || error ? '–' : n)
+  const delivered = claims.filter((c) => claimStatus(c).key === 'delivered').length
 
   const joined = profile.joinedAt
     ? new Date(profile.joinedAt).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
@@ -39,8 +41,15 @@ export default function ReceiverProfile() {
           <div className="app-stats">
             <div className="app-stat">
               <span className="app-stat__label">Claims made</span>
-              <strong className="app-stat__value">{claims.length}</strong>
-              <span className="app-stat__note">On this device</span>
+              <strong className="app-stat__value">{show(claims.length)}</strong>
+            </div>
+            <div className="app-stat">
+              <span className="app-stat__label">Delivered</span>
+              <strong className="app-stat__value">{show(delivered)}</strong>
+            </div>
+            <div className="app-stat">
+              <span className="app-stat__label">Still to come</span>
+              <strong className="app-stat__value">{show(claims.length - delivered)}</strong>
             </div>
           </div>
         </section>

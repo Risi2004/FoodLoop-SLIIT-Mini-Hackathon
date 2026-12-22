@@ -6,7 +6,6 @@ import EmptyState from '../../components/ui/EmptyState'
 import ClaimModal from '../../components/receiver/ClaimModal'
 import DonationsMap from '../../components/receiver/DonationsMap'
 import { getActiveDonations, claimDonation } from '../../api/donationApi'
-import { appendClaim } from '../../utils/claims'
 import { expiryLabel } from '../../utils/donations'
 import './FindFood.css'
 
@@ -103,15 +102,6 @@ export default function FindFood() {
         )
         .filter((d) => d.remainingQuantity > 0),
     }))
-    appendClaim({
-      id: donationId,
-      foodName: source?.foodName || 'Donation',
-      quantity,
-      unit: source?.unit,
-      donorName: source ? donorName(source) : undefined,
-      pickupAddress: source?.pickupAddress,
-      at: new Date().toISOString(),
-    })
     setClaiming(null)
     setClaimed({ name: source?.foodName || 'the donation', quantity, unit: source?.unit || '' })
   }

@@ -110,3 +110,12 @@
     grid-template-columns: 1fr;
   }
 }
+
+.receiver-home__claims-skeleton {
+  height: 120px;
+}
+
+.receiver-home__claims .ui-badge {
+  justify-self: start;
+  margin-top: 6px;
+}
