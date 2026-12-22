@@ -9,7 +9,9 @@ import { getAvailablePickups, getMyPickups } from '../api/pickups'
 import { donationStatus, remainingOf } from './donations'
 
 const DAY = 24 * 60 * 60 * 1000
+// A local copy of each account's dismissed ids, so the list hides them before the server answers
 const DISMISSED_KEY = 'foodloop_dismissed_notifications'
+const cacheKey = (userId) => `${DISMISSED_KEY}:${userId || 'anon'}`
 
 async function donorItems(now) {
   const [donationsRes, claimsRes] = await Promise.all([
@@ -141,17 +143,36 @@ export async function loadNotifications(role, now = Date.now()) {
     .slice(0, 30)
 }
 
-export function readDismissed() {
+/** This account's dismissed ids as last seen in this browser. */
+export function readDismissed(userId) {
+  // The old list was shared by everyone who used this browser; it no longer applies
+  localStorage.removeItem(DISMISSED_KEY)
   try {
-    const parsed = JSON.parse(localStorage.getItem(DISMISSED_KEY) || '[]')
+    const parsed = JSON.parse(localStorage.getItem(cacheKey(userId)) || '[]')
     return Array.isArray(parsed) ? parsed : []
   } catch {
     return []
   }
 }
 
-export function saveDismissed(ids) {
-  localStorage.setItem(DISMISSED_KEY, JSON.stringify(ids.slice(-200)))
+function cacheDismissed(userId, ids) {
+  localStorage.setItem(cacheKey(userId), JSON.stringify(ids))
+}
+
+/** This account's dismissed ids from the server, which are the same on every device. */
+export async function fetchDismissed(userId) {
+  const res = await axios.get('/auth/me/dismissed-notifications')
+  const ids = res.data?.data?.ids || []
+  cacheDismissed(userId, ids)
+  return ids
+}
+
+/** Dismiss notifications for this account on the server; returns the full saved list. */
+export async function dismissNotifications(userId, ids) {
+  const res = await axios.post('/auth/me/dismissed-notifications', { ids })
+  const saved = res.data?.data?.ids || []
+  cacheDismissed(userId, saved)
+  return saved
 }
 
 /** "Just now", "12 min ago", "3 h ago", "Yesterday", "4 Dec". */

@@ -4,15 +4,23 @@ import { AlertCircle, BellOff, X } from 'lucide-react'
 import AppHead from '../components/ui/AppHead'
 import EmptyState from '../components/ui/EmptyState'
 import authService from '../services/auth.service'
-import { loadNotifications, readDismissed, saveDismissed, timeAgo } from '../utils/notifications'
+import {
+  dismissNotifications,
+  fetchDismissed,
+  loadNotifications,
+  readDismissed,
+  timeAgo,
+} from '../utils/notifications'
 import './Notifications.css'
 
 const DAY = 24 * 60 * 60 * 1000
 
 export default function Notifications() {
   const role = (authService.getRole() || '').toUpperCase()
+  const userId = authService.getUser()?._id
   const [state, setState] = useState({ items: [], loading: true, error: '', loadedAt: 0 })
-  const [dismissed, setDismissed] = useState(readDismissed)
+  const [dismissed, setDismissed] = useState(() => readDismissed(userId))
+  const [dismissError, setDismissError] = useState('')
 
   useEffect(() => {
     let active = true
@@ -36,6 +44,19 @@ export default function Notifications() {
     }
   }, [role])
 
+  // Pick up anything cleared on another device; the local copy is used until then
+  useEffect(() => {
+    let active = true
+    fetchDismissed(userId)
+      .then((ids) => {
+        if (active) setDismissed((prev) => [...new Set([...prev, ...ids])])
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [userId])
+
   const { items, loading, error, loadedAt } = state
   const visible = items.filter((item) => !dismissed.includes(item.id))
   const groups = [
@@ -43,10 +64,17 @@ export default function Notifications() {
     { id: 'earlier', label: 'Earlier', items: visible.filter((i) => loadedAt - new Date(i.at) >= DAY) },
   ].filter((g) => g.items.length > 0)
 
-  function dismiss(ids) {
-    const next = [...new Set([...dismissed, ...ids])]
-    setDismissed(next)
-    saveDismissed(next)
+  async function dismiss(ids) {
+    const before = dismissed
+    setDismissError('')
+    setDismissed([...new Set([...before, ...ids])])
+    try {
+      const saved = await dismissNotifications(userId, ids)
+      setDismissed((prev) => [...new Set([...prev, ...saved])])
+    } catch {
+      setDismissed(before)
+      setDismissError('We couldn’t clear that. Check your connection and try again.')
+    }
   }
 
   return (
@@ -80,6 +108,13 @@ export default function Notifications() {
           <div className="ui-alert ui-alert--danger" role="alert">
             <AlertCircle size={16} strokeWidth={1.8} />
             <span>{error}</span>
+          </div>
+        )}
+
+        {dismissError && (
+          <div className="ui-alert ui-alert--danger" role="alert">
+            <AlertCircle size={16} strokeWidth={1.8} />
+            <span>{dismissError}</span>
           </div>
         )}
 
