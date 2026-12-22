@@ -38,8 +38,6 @@ const ReceiverProfileEdit = lazy(() => import('./pages/receiver/ReceiverProfileE
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'))
 const TermsConditions = lazy(() => import('./pages/TermsConditions'))
 const DigitalReceipt = lazy(() => import('./pages/DigitalReceipt'))
-const Messages = lazy(() => import('./pages/Messages'))
-const Reviews = lazy(() => import('./pages/Reviews'))
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
 const UserManagement = lazy(() => import('./pages/admin/UserManagement'))
 
@@ -81,8 +79,6 @@ function App() {
                 <Route path="/terms" element={<TermsConditions />} />
                 <Route path="/receipt" element={<DigitalReceipt />} />
                 <Route path="/receipt/:id" element={<DigitalReceipt />} />
-                <Route path="/messages" element={<Messages />} />
-                <Route path="/reviews" element={<Reviews />} />
               </Route>
 
               <Route element={<RoleOutlet allow={['ADMIN']} />}>
