@@ -2,6 +2,7 @@ const authService = require('../services/auth.service');
 const ApiResponse = require('../utils/ApiResponse');
 const asyncHandler = require('../utils/asyncHandler');
 const User = require('../models/User');
+const { updateMyProfile } = require('../services/roleProfile.service');
 
 class AuthController {
   /**
@@ -41,6 +42,19 @@ class AuthController {
 
     res.status(200).json(
       new ApiResponse(200, { user }, 'Profile retrieved successfully.')
+    );
+  });
+
+  /**
+   * @desc   Update the signed-in donor's or receiver's name, phone and address
+   * @route  PATCH /api/auth/me
+   * @access Private (DONOR, RECEIVER)
+   */
+  updateMe = asyncHandler(async (req, res) => {
+    const user = await updateMyProfile(req.user, req.validatedUpdates);
+
+    res.status(200).json(
+      new ApiResponse(200, { user }, 'Profile updated.')
     );
   });
 

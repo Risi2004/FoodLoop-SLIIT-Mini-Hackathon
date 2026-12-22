@@ -1,4 +1,5 @@
 const Donor = require('../models/Donor');
+const User = require('../models/User');
 const Receiver = require('../models/Receiver');
 const ApiError = require('../utils/ApiError');
 const { USER_ROLES } = require('../config/constants');
@@ -82,7 +83,58 @@ async function ensureReceiverForUser(user) {
   return receiver;
 }
 
+/**
+ * Save a donor's or receiver's own profile changes ({ name, contactNo, address })
+ * on the User, and mirror them onto the Donor or Receiver record that the
+ * donation and pickup flows read, so every screen shows the same details.
+ */
+async function updateMyProfile(user, updates) {
+  const role = String(user?.role || '').toUpperCase();
+  if (role !== USER_ROLES.DONOR && role !== USER_ROLES.RECEIVER) {
+    throw new ApiError(403, 'Only donor and receiver accounts can edit their profile here');
+  }
+
+  const isDonor = role === USER_ROLES.DONOR;
+  const userSet = {};
+  if (updates.name !== undefined) userSet[isDonor ? 'businessName' : 'receiverName'] = updates.name;
+  if (updates.contactNo !== undefined) userSet.contactNo = updates.contactNo;
+  if (updates.address !== undefined) userSet.address = updates.address;
+
+  const updated = await User.findByIdAndUpdate(
+    user._id,
+    { $set: userSet },
+    { new: true, runValidators: true }
+  );
+  if (!updated) {
+    throw new ApiError(404, 'User profile not found.');
+  }
+
+  if (isDonor) {
+    const donor = await ensureDonorForUser(updated);
+    const set = {};
+    if (updates.name !== undefined) set.businessName = updates.name;
+    if (updates.contactNo !== undefined) set.contactPhone = updates.contactNo;
+    if (updates.address !== undefined) set.kitchenAddress = updates.address;
+    await Donor.updateOne({ _id: donor._id }, { $set: set });
+  } else {
+    const receiver = await ensureReceiverForUser(updated);
+    const set = {};
+    const change = { $set: set };
+    if (updates.name !== undefined) set.orgName = updates.name;
+    if (updates.contactNo !== undefined) set.contactPhone = updates.contactNo;
+    if (updates.address !== undefined && updates.address !== receiver.pickupAddress) {
+      set.pickupAddress = updates.address;
+      // The cached map point belonged to the old address; it is geocoded again on the next claim
+      change.$unset = { location: '' };
+    }
+    await Receiver.updateOne({ _id: receiver._id }, change);
+  }
+
+  return updated;
+}
+
 module.exports = {
   ensureDonorForUser,
   ensureReceiverForUser,
+  updateMyProfile,
 };
