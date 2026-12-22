@@ -1,0 +1,168 @@
+/**
+ * Notifications built from each role's real data. There is no notification
+ * service on the server, so these are derived when the page opens.
+ * Each item: { id, title, body, at (ISO date), to (link), tone }.
+ */
+import { getActiveDonations, getClaimsOnMyDonations, getMyClaims } from '../api/donationApi'
+import axios from '../api/axiosInstance'
+import { getAvailablePickups, getMyPickups } from '../api/pickups'
+import { donationStatus, remainingOf } from './donations'
+
+const DAY = 24 * 60 * 60 * 1000
+const DISMISSED_KEY = 'foodloop_dismissed_notifications'
+
+async function donorItems(now) {
+  const [donationsRes, claimsRes] = await Promise.all([
+    axios.get('/donations/mine'),
+    getClaimsOnMyDonations(),
+  ])
+  const donations = Array.isArray(donationsRes.data) ? donationsRes.data : []
+  const claims = Array.isArray(claimsRes.data) ? claimsRes.data : []
+
+  const claimed = claims.map((c) => ({
+    id: `don-claim-${c._id}`,
+    title: `${c.receiverName} claimed ${c.quantity} ${c.unit}`,
+    body:
+      c.status === 'delivered'
+        ? `Your ${c.foodName} has been delivered.`
+        : `Your ${c.foodName} will be collected by a volunteer driver.`,
+    at: c.claimedAt,
+    to: '/donor/donations',
+    tone: 'green',
+  }))
+
+  const expired = donations
+    .filter((d) => donationStatus(d, now).key === 'expired' && remainingOf(d) > 0 && d.expiryDate)
+    .map((d) => ({
+      id: `don-exp-${d._id}`,
+      title: `${d.foodName} expired`,
+      body: `${remainingOf(d)} of ${d.totalQuantity} ${d.unit} weren’t claimed in time.`,
+      at: d.expiryDate,
+      to: '/donor/donations',
+      tone: 'muted',
+    }))
+
+  const soon = donations
+    .filter((d) => {
+      if (donationStatus(d, now).key !== 'active' || !d.expiryDate) return false
+      const left = new Date(d.expiryDate).getTime() - now
+      return left > 0 && left <= DAY && remainingOf(d) > 0
+    })
+    .map((d) => ({
+      id: `don-soon-${d._id}`,
+      title: `${d.foodName} expires within a day`,
+      body: `${remainingOf(d)} ${d.unit} are still unclaimed.`,
+      at: new Date(now).toISOString(),
+      to: '/donor/donations',
+      tone: 'amber',
+    }))
+
+  return [...soon, ...claimed, ...expired]
+}
+
+async function receiverItems(now) {
+  const [donationsRes, claimsRes] = await Promise.all([getActiveDonations(), getMyClaims()])
+  const donations = Array.isArray(donationsRes.data) ? donationsRes.data : []
+  const claims = Array.isArray(claimsRes.data) ? claimsRes.data : []
+
+  const fresh = donations
+    .filter((d) => d.createdAt && now - new Date(d.createdAt).getTime() < 3 * DAY)
+    .map((d) => ({
+      id: `rec-new-${d._id}`,
+      title: `New: ${d.foodName}`,
+      body: `${d.remainingQuantity} ${d.unit} from ${d.donorId?.businessName || 'a community donor'}.`,
+      at: d.createdAt,
+      to: '/receiver/find',
+      tone: 'blue',
+    }))
+
+  const updates = claims.map((c) => {
+    if (c.status === 'delivered') {
+      return {
+        id: `rec-done-${c._id}`,
+        title: `${c.foodName} was delivered`,
+        body: `${c.quantity} ${c.unit} from ${c.donorName || 'the donor'}.`,
+        at: c.deliveryUpdatedAt || c.claimedAt,
+        to: c.trackingId ? `/receipt/${c.trackingId}` : '/receiver/claims',
+        tone: 'green',
+      }
+    }
+    if (c.status === 'picked_up' || c.status === 'approved') {
+      return {
+        id: `rec-way-${c._id}`,
+        title: `${c.foodName} is on the way`,
+        body: `A volunteer driver is bringing ${c.quantity} ${c.unit} to you.`,
+        at: c.deliveryUpdatedAt || c.claimedAt,
+        to: '/receiver/claims',
+        tone: 'amber',
+      }
+    }
+    return {
+      id: `rec-claim-${c._id}`,
+      title: `You claimed ${c.foodName}`,
+      body: `${c.quantity} ${c.unit}. We’ll let you know when a driver picks it up.`,
+      at: c.claimedAt,
+      to: '/receiver/claims',
+      tone: 'blue',
+    }
+  })
+
+  return [...fresh, ...updates]
+}
+
+async function driverItems() {
+  const [available, mine] = await Promise.all([getAvailablePickups(), getMyPickups()])
+  const waiting = (available?.pickups || []).map((p) => ({
+    id: `drv-wait-${p._id}`,
+    title: `Pickup waiting: ${p.itemLabel}`,
+    body: `${p.weightKg} kg from ${p.donorName}${p.recipientLabel ? ` to ${p.recipientLabel}` : ''}.`,
+    at: p.createdAt || p.updatedAt,
+    to: '/delivery',
+    tone: 'blue',
+  }))
+  const done = (mine?.completed || []).map((p) => ({
+    id: `drv-done-${p._id}`,
+    title: `Delivered ${p.itemLabel}`,
+    body: `To ${p.recipientLabel || 'the receiver'}. Your receipt is ready.`,
+    at: p.updatedAt,
+    to: `/receipt/${p.trackingId}`,
+    tone: 'green',
+  }))
+  return [...waiting, ...done]
+}
+
+export async function loadNotifications(role, now = Date.now()) {
+  const key = (role || '').toUpperCase()
+  const items =
+    key === 'DONOR' ? await donorItems(now) : key === 'RECEIVER' ? await receiverItems(now) : await driverItems()
+  return items
+    .filter((item) => item.at)
+    .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+    .slice(0, 30)
+}
+
+export function readDismissed() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(DISMISSED_KEY) || '[]')
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+export function saveDismissed(ids) {
+  localStorage.setItem(DISMISSED_KEY, JSON.stringify(ids.slice(-200)))
+}
+
+/** "Just now", "12 min ago", "3 h ago", "Yesterday", "4 Dec". */
+export function timeAgo(value, now = Date.now()) {
+  const diff = now - new Date(value).getTime()
+  if (diff < 0) return new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  const min = Math.floor(diff / 60000)
+  if (min < 1) return 'Just now'
+  if (min < 60) return `${min} min ago`
+  const h = Math.floor(min / 60)
+  if (h < 24) return `${h} h ago`
+  if (h < 48) return 'Yesterday'
+  return new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+}
