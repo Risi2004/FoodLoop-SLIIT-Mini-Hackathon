@@ -68,6 +68,20 @@ npm run dev
 - API: http://localhost:5000  
 - Health: http://localhost:5000/api/health  
 
+## Tests
+
+```bash
+cd frontend && npm test   # helper functions (Vitest)
+cd backend && npm test    # validation rules; API tests are skipped
+```
+
+The backend API tests need a MongoDB they can wipe, so they only run when
+`TEST_MONGODB_URI` points at a local database, and they refuse anything else:
+
+```bash
+TEST_MONGODB_URI=mongodb://127.0.0.1:27017/foodloop_test npm test
+```
+
 ## Demo accounts
 
 | Role | Email | Password |
