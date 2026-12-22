@@ -177,3 +177,89 @@ exports.getDonorDonations = async (req, res) => {
     res.status(status).json({ error: err.message || 'Server error' });
   }
 };
+
+const Pickup = require('../models/Pickup');
+
+/** Pickups keyed by claim id, so each claim can show its delivery state. */
+async function pickupsByClaim(claimIds) {
+  const pickups = await Pickup.find({ claimId: { $in: claimIds } })
+    .select('claimId trackingId status updatedAt')
+    .lean();
+  return new Map(pickups.map((p) => [String(p.claimId), p]));
+}
+
+// Receiver: the claims they have made, newest first, with each delivery's state
+exports.getReceiverClaims = async (req, res) => {
+  try {
+    const user = await loadAuthUser(req);
+    const receiver = await ensureReceiverForUser(user);
+    const claims = await DonationClaim.find({ receiverId: receiver._id })
+      .sort({ claimedAt: -1 })
+      .limit(200)
+      .populate({
+        path: 'donationId',
+        select: 'foodName unit pickupAddress donorId',
+        populate: { path: 'donorId', select: 'businessName' },
+      })
+      .lean();
+    const pickups = await pickupsByClaim(claims.map((c) => c._id));
+
+    res.json(
+      claims.map((c) => {
+        const pickup = pickups.get(String(c._id));
+        return {
+          _id: c._id,
+          quantity: c.claimedQuantity,
+          status: c.status,
+          claimedAt: c.claimedAt,
+          foodName: c.donationId?.foodName || 'Donation',
+          unit: c.donationId?.unit || '',
+          pickupAddress: c.donationId?.pickupAddress || '',
+          donorName: c.donationId?.donorId?.businessName || '',
+          trackingId: pickup?.trackingId || null,
+          deliveryStatus: pickup?.status || null,
+          deliveryUpdatedAt: pickup?.updatedAt || null,
+        };
+      })
+    );
+  } catch (err) {
+    console.error(err);
+    const status = err.statusCode || 500;
+    res.status(status).json({ error: err.message || 'Server error' });
+  }
+};
+
+// Donor: claims receivers have made on this donor's donations, newest first
+exports.getDonorClaims = async (req, res) => {
+  try {
+    const user = await loadAuthUser(req);
+    const donor = await ensureDonorForUser(user);
+    const donations = await Donation.find({ donorId: donor._id }).select('_id foodName unit').lean();
+    const byId = new Map(donations.map((d) => [String(d._id), d]));
+    const claims = await DonationClaim.find({ donationId: { $in: donations.map((d) => d._id) } })
+      .sort({ claimedAt: -1 })
+      .limit(200)
+      .populate('receiverId', 'orgName')
+      .lean();
+
+    res.json(
+      claims.map((c) => {
+        const donation = byId.get(String(c.donationId));
+        return {
+          _id: c._id,
+          donationId: c.donationId,
+          quantity: c.claimedQuantity,
+          status: c.status,
+          claimedAt: c.claimedAt,
+          foodName: donation?.foodName || 'Donation',
+          unit: donation?.unit || '',
+          receiverName: c.receiverId?.orgName || 'A community receiver',
+        };
+      })
+    );
+  } catch (err) {
+    console.error(err);
+    const status = err.statusCode || 500;
+    res.status(status).json({ error: err.message || 'Server error' });
+  }
+};
