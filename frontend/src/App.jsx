@@ -83,8 +83,13 @@ function App() {
                 <Route path="/receipt/:id" element={<DigitalReceipt />} />
                 <Route path="/messages" element={<Messages />} />
                 <Route path="/reviews" element={<Reviews />} />
-                <Route path="/admin" element={<AdminDashboard />} />
-                <Route path="/admin/users" element={<UserManagement />} />
+              </Route>
+
+              <Route element={<RoleOutlet allow={['ADMIN']} />}>
+                <Route element={<SmartLayout />}>
+                  <Route path="/admin" element={<AdminDashboard />} />
+                  <Route path="/admin/users" element={<UserManagement />} />
+                </Route>
               </Route>
 
               <Route element={<RoleOutlet allow={['DONOR']} />}>

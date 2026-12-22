@@ -1,53 +1,26 @@
-import './Messages.css'
-
-const MESSAGES = [
-  {
-    id: 'm1',
-    from: 'Green Kitchen Collective',
-    preview: 'Pickup window moved to 5:30 PM — crates will be at the side door.',
-    time: '12 min ago',
-    unread: true,
-  },
-  {
-    id: 'm2',
-    from: 'FoodLoop Support',
-    preview: 'Your organization verification documents were approved.',
-    time: '2 hr ago',
-    unread: true,
-  },
-  {
-    id: 'm3',
-    from: 'A. Perera',
-    preview: 'Arrived at drop-off. Please confirm receiving handoff.',
-    time: 'Yesterday',
-    unread: false,
-  },
-]
+import { MessageSquare } from 'lucide-react'
+import NotAvailable from '../components/ui/NotAvailable'
+import authService from '../services/auth.service'
 
 export default function Messages() {
-  return (
-    <div className="messages-page">
-      <div className="page messages-page__inner">
-        <header className="fl-section-head messages-page__head">
-          <h2>Messages</h2>
-          <p>Conversation shell for donation coordination</p>
-        </header>
+  const role = authService.getRole()
+  const home = role ? authService.getDashboardPath(role) : '/'
 
-        <div className="messages-page__list">
-          {MESSAGES.map((message) => (
-            <article
-              key={message.id}
-              className={`message-card${message.unread ? ' is-unread' : ''}`}
-            >
-              <div className="message-card__top">
-                <h3>{message.from}</h3>
-                <time>{message.time}</time>
-              </div>
-              <p>{message.preview}</p>
-            </article>
-          ))}
-        </div>
-      </div>
-    </div>
+  return (
+    <NotAvailable
+      icon={MessageSquare}
+      eyebrow="Not available yet"
+      title="Messages"
+      text="Direct messages between donors, receivers and drivers aren’t part of FoodLoop yet."
+      points={[
+        'Pickup details are on each pickup card and its route page.',
+        'Delivery progress shows on My claims and in Notifications.',
+        'For anything else, our team reads every message sent through Contact.',
+      ]}
+      links={[
+        { to: '/contact', label: 'Contact us' },
+        { to: home, label: role ? 'Back to home' : 'Back to FoodLoop' },
+      ]}
+    />
   )
 }
