@@ -46,6 +46,16 @@
   color: var(--ui-green);
 }
 
+.contact__photo {
+  display: block;
+  width: 100%;
+  margin-top: 36px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: 45% center;
+  border-radius: var(--ui-radius);
+}
+
 .contact__card {
   padding: clamp(24px, 4vw, 40px);
   border-color: transparent;

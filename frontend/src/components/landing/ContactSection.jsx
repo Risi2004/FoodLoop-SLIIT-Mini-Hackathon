@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowRight, Mail, MapPin } from 'lucide-react'
+import teamImg from '../../assets/images/contact-team.webp'
 import './ContactSection.css'
 
 const CONTACT_EMAIL = 'foodloop@gmail.com'
@@ -49,6 +50,15 @@ export default function ContactSection({ asPage = false }) {
               <span>Colombo, Sri Lanka</span>
             </li>
           </ul>
+
+          {asPage && (
+            <img
+              src={teamImg}
+              alt="Four people laughing together around a laptop in a library"
+              className="contact__photo"
+              loading="lazy"
+            />
+          )}
         </div>
 
         <div className="ui-card contact__card">
