@@ -4,10 +4,33 @@ import { ArrowRight, Menu, X } from 'lucide-react'
 import Logo from '../Logo'
 import './Navbar.css'
 
+// Scroll so a section's content sits in the middle of the space under the
+// navbar, or lines up with its top when the content is taller than that space.
+function scrollToSection(id) {
+  const section = document.getElementById(id)
+  if (!section) return
+
+  if (id === 'home') {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  } else {
+    const nav = document.querySelector('.site-nav')
+    const navHeight = nav ? nav.getBoundingClientRect().height : 0
+    const content = section.firstElementChild || section
+    const box = content.getBoundingClientRect()
+    const space = window.innerHeight - navHeight
+    const offset = box.height < space ? (space - box.height) / 2 : 16
+    window.scrollTo({
+      top: window.scrollY + box.top - navHeight - offset,
+      behavior: 'smooth',
+    })
+  }
+  window.history.replaceState(null, '', `#${id}`)
+}
+
 const LINKS = [
   { id: 'home', label: 'Home', to: '/' },
-  { id: 'about', label: 'About', to: '/about' },
   { id: 'how-it-works', label: 'How it works', to: '/#how-it-works' },
+  { id: 'about', label: 'About', to: '/about' },
   { id: 'contact', label: 'Contact', to: '/contact' },
 ]
 
@@ -56,7 +79,16 @@ export default function Navbar() {
     }
     // On the landing page, section links scroll in place
     return isHome ? (
-      <a key={link.id} href={`#${link.id}`} {...props}>
+      <a
+        key={link.id}
+        href={`#${link.id}`}
+        {...props}
+        onClick={(event) => {
+          event.preventDefault()
+          closeMenu()
+          scrollToSection(link.id)
+        }}
+      >
         {link.label}
       </a>
     ) : (
