@@ -5,7 +5,7 @@
 <h1 align="center">FoodLoop</h1>
 
 <p align="center">
-  A surplus-food platform connecting <b>donors</b>, <b>community receivers</b> and <b>volunteer drivers</b>, built for the SLIIT Mini Hackathon.
+  A surplus-food platform connecting <b>donors</b>, <b>community receivers</b> and <b>volunteer drivers</b>.
 </p>
 
 <p align="center"><b>Zero Waste. Infinite Impact.</b></p>
