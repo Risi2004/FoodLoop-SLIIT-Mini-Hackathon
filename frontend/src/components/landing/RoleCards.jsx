@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import donorImg from '../../assets/images/donor.webp'
-import receiverImg from '../../assets/images/receiver.webp'
-import driverImg from '../../assets/images/driver-hero.webp'
+import receiverImg from '../../assets/images/role-receiver.webp'
+import driverImg from '../../assets/images/role-driver.webp'
 import './RoleCards.css'
 
 const ROLES = [
@@ -18,15 +18,16 @@ const ROLES = [
     title: 'Community receivers',
     text: 'NGOs and kitchens claiming food for the people they serve.',
     image: receiverImg,
-    alt: 'Children and a volunteer at a community centre',
-    position: 'center 80%',
+    alt: 'A smiling volunteer handing a bag of bread and fresh fruit to a man, with a family waiting behind',
+    position: '12% center',
   },
   {
     to: '/signup/driver',
     title: 'Volunteer drivers',
     text: 'Collecting claimed food and delivering it with a route map.',
     image: driverImg,
-    alt: 'A volunteer handing a food box to a woman at her door',
+    alt: 'A smiling driver in his van checking a parcel before a delivery',
+    position: '30% center',
   },
 ]
 

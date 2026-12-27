@@ -7,7 +7,7 @@ import Values from '../components/landing/Values'
 import ContactSection from '../components/landing/ContactSection'
 import Footer from '../components/layout/Footer'
 import ChatBotWidget from '../components/common/ChatBotWidget'
-import aboutImg from '../assets/images/login.webp'
+import aboutImg from '../assets/images/landing-food-bags.webp'
 import communityImg from '../assets/images/about-social.webp'
 import './LandingPage.css'
 
@@ -27,7 +27,7 @@ export default function LandingPage() {
           text="A donor lists what’s left over with its quantity, expiry and pickup address. A receiver claims what it can use, and a volunteer driver collects it and drops it off. Each step is recorded, and every delivery ends with a receipt."
           cta={{ to: '/about', label: 'About FoodLoop' }}
           image={aboutImg}
-          imageAlt="A volunteer carrying a box of fresh produce and packed meals"
+          imageAlt="Paper bags packed with fresh fruit and vegetables, ready to go out"
         />
 
         <RoleCards />
