@@ -25,3 +25,21 @@ export function formatKm(value) {
   if (!Number.isFinite(n)) return '—'
   return `${n.toFixed(n >= 10 ? 0 : 1)} km`
 }
+
+/** The stage of a driver's delivery, for badges and buttons. */
+export function pickupStage(pickup) {
+  switch (pickup?.status) {
+    case 'assigned':
+      return { key: 'to_pickup', label: 'Heading to pickup', tone: 'blue' }
+    case 'in_transit':
+      return { key: 'to_dropoff', label: 'On the way', tone: 'amber' }
+    case 'completed':
+      return { key: 'delivered', label: 'Delivered', tone: 'green' }
+    case 'expired':
+      return { key: 'expired', label: 'Expired', tone: 'muted' }
+    case 'cancelled':
+      return { key: 'cancelled', label: 'Cancelled', tone: 'muted' }
+    default:
+      return { key: 'available', label: 'Waiting for a driver', tone: 'blue' }
+  }
+}

@@ -7,7 +7,7 @@ import { getMyDriver } from '../api/drivers'
 import { getAvailablePickups, getMyPickups } from '../api/pickups'
 import { useAuth } from '../context/AuthContext'
 import { displayNameOf } from '../utils/profile'
-import { formatKm } from '../utils/pickups'
+import { formatKm, pickupStage } from '../utils/pickups'
 import './Home.css'
 
 export default function Home() {
@@ -121,7 +121,9 @@ export default function Home() {
               <div className="driver-current">
                 <div className="driver-current__top">
                   <div>
-                    <span className="ui-badge ui-badge--amber">On the way</span>
+                    <span className={`ui-badge ui-badge--${pickupStage(current).tone}`}>
+                      {pickupStage(current).label}
+                    </span>
                     <h3 className="driver-current__name">{current.donorName}</h3>
                     <p className="ui-small">
                       {current.itemLabel} · {current.weightKg} kg
@@ -130,21 +132,22 @@ export default function Home() {
                   <span className="ui-small driver-current__id">{current.trackingId}</span>
                 </div>
                 <ul className="driver-current__meta">
-                  {current.recipientLabel && (
-                    <li>
-                      <MapPin size={14} strokeWidth={1.7} aria-hidden="true" />
-                      To {current.recipientLabel}
-                    </li>
-                  )}
-                  {current.etaMinutes != null && (
+                  <li>
+                    <MapPin size={14} strokeWidth={1.7} aria-hidden="true" />
+                    {current.status === 'assigned'
+                      ? `Collect from ${current.pickupAddress || current.locationLabel || current.donorName}`
+                      : `To ${current.recipientLabel || 'the receiver'}`}
+                  </li>
+                  {current.etaMinutes != null && current.driverLocationAt && (
                     <li>
                       <Clock size={14} strokeWidth={1.7} aria-hidden="true" />
-                      About {current.etaMinutes} min away
+                      About {current.etaMinutes} min to the{' '}
+                      {current.status === 'assigned' ? 'pickup' : 'drop-off'}
                     </li>
                   )}
                 </ul>
                 <Link to={`/tracking/${current.trackingId}`} className="ui-btn ui-btn--primary ui-btn--sm">
-                  Open route and finish delivery
+                  {current.status === 'assigned' ? 'Open route to the pickup' : 'Open route and finish delivery'}
                   <ArrowRight size={15} strokeWidth={1.8} />
                 </Link>
               </div>
@@ -162,7 +165,7 @@ export default function Home() {
               </li>
               <li>
                 <span className="driver-home__num">2</span>
-                <span>Collect the food from the donor’s address.</span>
+                <span>Follow the route to the donor and tap “I’ve collected the food”.</span>
               </li>
               <li>
                 <span className="driver-home__num">3</span>

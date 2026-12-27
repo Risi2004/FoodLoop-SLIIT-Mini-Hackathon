@@ -85,7 +85,7 @@ export default function MyPickups() {
 
         <section className="app-panel my-pickups__section">
           <div className="app-panel__head">
-            <h2 className="app-panel__title">On the way</h2>
+            <h2 className="app-panel__title">In progress</h2>
           </div>
           {loading ? (
             <div className="ui-skeleton my-pickups__skeleton" />
@@ -106,7 +106,7 @@ export default function MyPickups() {
 
         <section className="app-panel my-pickups__section">
           <div className="app-panel__head">
-            <h2 className="app-panel__title">Delivered</h2>
+            <h2 className="app-panel__title">Finished</h2>
             {!loading && completed.length > 0 && (
               <span className="ui-small">{completed.length} in total</span>
             )}
