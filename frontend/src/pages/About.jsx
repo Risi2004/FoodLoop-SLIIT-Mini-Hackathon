@@ -3,9 +3,9 @@ import { ArrowRight } from 'lucide-react'
 import PageHeader from '../components/ui/PageHeader'
 import SplitFeature from '../components/ui/SplitFeature'
 import HowItWorks from '../components/landing/HowItWorks'
-import envImg from '../assets/images/about-env.webp'
-import econImg from '../assets/images/about-econ.webp'
-import socialImg from '../assets/images/about-social.webp'
+import envImg from '../assets/images/about-zero-waste.webp'
+import econImg from '../assets/images/about-bakery-unsold.webp'
+import socialImg from '../assets/images/receiver-kitchen.webp'
 import './About.css'
 
 export default function About() {
@@ -26,7 +26,7 @@ export default function About() {
         accent="in landfill."
         text="Food that’s thrown away rots and gives off methane. Every donation that gets eaten is food that never reaches the bin."
         image={envImg}
-        imageAlt="A woman emptying food scraps into a compost bin in a garden"
+        imageAlt="Fresh food laid out around a chalkboard that reads Zero Waste"
       />
 
       <SplitFeature
@@ -35,7 +35,8 @@ export default function About() {
         accent="to throw away."
         text="Restaurants, bakeries and shops already deal with food they can’t sell. Listing it takes a few minutes, and a volunteer driver collects it."
         image={econImg}
-        imageAlt="Staff sorting packed food in a storage warehouse"
+        imageAlt="A bakery display case still stocked with pastries and bread at closing time"
+        imagePosition="30% center"
       />
 
       <SplitFeature
@@ -44,7 +45,7 @@ export default function About() {
         accent="who need it."
         text="Community kitchens, shelters and NGOs claim what they can use, so the food reaches the people they already serve."
         image={socialImg}
-        imageAlt="Volunteers handing boxes of vegetables to neighbours"
+        imageAlt="Smiling volunteers serving plates of food at a community kitchen"
       />
 
       <section className="ui-section about-cta">
