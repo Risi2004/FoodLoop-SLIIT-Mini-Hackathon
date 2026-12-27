@@ -4,8 +4,8 @@ import { AlertCircle, Camera, Eye, EyeOff } from 'lucide-react'
 import AuthLayout from '../components/auth/AuthLayout'
 import FileUploadField from '../components/auth/FileUploadField'
 import authService from '../services/auth.service'
-import donorImg from '../assets/images/donor.webp'
-import receiverImg from '../assets/images/receiver.webp'
+import donorImg from '../assets/images/donor-packing-salads.webp'
+import receiverImg from '../assets/images/volunteer-produce-box.webp'
 import driverImg from '../assets/images/role-driver.webp'
 import './SignupPage.css'
 
@@ -15,8 +15,8 @@ const ROLES = {
     title: 'Create a donor account',
     intro: 'For restaurants, bakeries, hotels and anyone with food to give away.',
     image: donorImg,
-    imageAlt: 'Volunteers serving cooked food from trays at a street table',
-    caption: 'Listing surplus food takes a few minutes.',
+    imageAlt: 'A food worker in gloves packing fresh salads into takeaway containers',
+    imagePosition: '27% center',
     nameField: 'businessName',
     nameLabel: 'Business name',
     typeField: 'donorType',
@@ -32,9 +32,8 @@ const ROLES = {
     title: 'Create a receiver account',
     intro: 'For NGOs, community kitchens and other groups that feed people.',
     image: receiverImg,
-    imageAlt: 'Children and a volunteer at a community centre',
-    imagePosition: 'center 85%',
-    caption: 'Claim food for the people you serve.',
+    imageAlt: 'A smiling volunteer carrying a box of fresh vegetables, fruit and eggs at a food drive',
+    imagePosition: '42% center',
     nameField: 'receiverName',
     nameLabel: 'Organisation name',
     typeField: 'receiverType',
@@ -52,7 +51,6 @@ const ROLES = {
     image: driverImg,
     imageAlt: 'A smiling driver in his van checking a parcel before a delivery',
     imagePosition: '30% center',
-    caption: 'Collect claimed food and deliver it nearby.',
     nameField: 'driverName',
     nameLabel: 'Full name',
     files: [
@@ -162,7 +160,6 @@ export default function SignupPage() {
       image={config.image}
       imageAlt={config.imageAlt}
       imagePosition={config.imagePosition}
-      caption={config.caption}
       wide
     >
       <div className="signup-roles" role="tablist" aria-label="Account type">
