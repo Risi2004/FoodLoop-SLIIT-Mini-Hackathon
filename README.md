@@ -1,8 +1,33 @@
-# FoodLoop
+<p align="center">
+  <img src="frontend/public/favicon.svg" alt="FoodLoop logo" width="140">
+</p>
 
-AI-assisted food surplus redistribution platform connecting **donors**, **receivers**, and **volunteer drivers** — built for the SLIIT Mini Hackathon (MERN).
+<h1 align="center">FoodLoop</h1>
 
-**Zero Waste. Infinite Impact.**
+<p align="center">
+  A surplus-food platform connecting <b>donors</b>, <b>community receivers</b> and <b>volunteer drivers</b>, built for the SLIIT Mini Hackathon.
+</p>
+
+<p align="center"><b>Zero Waste. Infinite Impact.</b></p>
+
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#stack">Stack</a> ·
+  <a href="#setup">Setup</a> ·
+  <a href="#tests">Tests</a> ·
+  <a href="#demo-accounts">Demo accounts</a> ·
+  <a href="#environment-notes">Environment notes</a>
+</p>
+
+<p align="center">
+  <img alt="frontend: React 19" src="https://img.shields.io/badge/frontend-React%2019-61DAFB?logo=react&logoColor=white">
+  <img alt="build: Vite 8" src="https://img.shields.io/badge/build-Vite%208-646CFF?logo=vite&logoColor=white">
+  <img alt="backend: Express 5" src="https://img.shields.io/badge/backend-Express%205-404D59?logo=express&logoColor=white">
+  <img alt="database: MongoDB" src="https://img.shields.io/badge/database-MongoDB-47A248?logo=mongodb&logoColor=white">
+  <img alt="maps: Leaflet" src="https://img.shields.io/badge/maps-Leaflet-199900?logo=leaflet&logoColor=white">
+</p>
+
+---
 
 ## Stack
 
