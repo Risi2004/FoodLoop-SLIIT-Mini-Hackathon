@@ -26,6 +26,7 @@
 .donor-home__tips-image {
   display: block;
   width: calc(100% + 2 * clamp(20px, 3vw, 28px));
+  max-width: none;
   margin: calc(-1 * clamp(20px, 3vw, 28px)) calc(-1 * clamp(20px, 3vw, 28px)) 20px;
   aspect-ratio: 16 / 10;
   object-fit: cover;
