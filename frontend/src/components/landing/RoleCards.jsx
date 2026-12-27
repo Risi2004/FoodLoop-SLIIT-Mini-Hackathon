@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
-import donorImg from '../../assets/images/donor.webp'
-import receiverImg from '../../assets/images/role-receiver.webp'
+import donorImg from '../../assets/images/donor-packing-salads.webp'
+import receiverImg from '../../assets/images/volunteer-produce-box.webp'
 import driverImg from '../../assets/images/role-driver.webp'
 import './RoleCards.css'
 
@@ -11,15 +11,16 @@ const ROLES = [
     title: 'Food donors',
     text: 'Restaurants, bakeries and hotels listing food they can’t sell.',
     image: donorImg,
-    alt: 'Volunteers serving cooked food from trays at a street table',
+    alt: 'A food worker in gloves packing fresh salads into takeaway containers',
+    position: '27% center',
   },
   {
     to: '/signup/receiver',
     title: 'Community receivers',
     text: 'NGOs and kitchens claiming food for the people they serve.',
     image: receiverImg,
-    alt: 'A smiling volunteer handing a bag of bread and fresh fruit to a man, with a family waiting behind',
-    position: '12% center',
+    alt: 'A smiling volunteer carrying a box of fresh vegetables, fruit and eggs at a food drive',
+    position: '38% center',
   },
   {
     to: '/signup/driver',
