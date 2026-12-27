@@ -8,7 +8,7 @@ import ContactSection from '../components/landing/ContactSection'
 import Footer from '../components/layout/Footer'
 import ChatBotWidget from '../components/common/ChatBotWidget'
 import aboutImg from '../assets/images/landing-food-bags.webp'
-import communityImg from '../assets/images/about-social.webp'
+import handoverImg from '../assets/images/landing-doorstep.webp'
 import './LandingPage.css'
 
 export default function LandingPage() {
@@ -39,8 +39,9 @@ export default function LandingPage() {
           accent="in between."
           text="Every listing has a real pickup address, and every claim becomes a delivery straight to the organisation that asked for it."
           cta={{ to: '/signup/donor', label: 'Get started' }}
-          image={communityImg}
-          imageAlt="Volunteers handing boxes of vegetables to neighbours"
+          image={handoverImg}
+          imageAlt="Meals in takeaway containers being handed over from a delivery bag at a door"
+          imagePosition="45% center"
         />
 
         <Values />

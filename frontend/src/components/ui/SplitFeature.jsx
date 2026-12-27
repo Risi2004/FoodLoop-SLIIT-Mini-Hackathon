@@ -11,6 +11,7 @@ export default function SplitFeature({
   cta,
   image,
   imageAlt,
+  imagePosition,
   imageFirst = false,
   band = false,
 }) {
@@ -35,7 +36,12 @@ export default function SplitFeature({
           )}
         </div>
         <figure className="split__media">
-          <img src={image} alt={imageAlt} loading="lazy" />
+          <img
+            src={image}
+            alt={imageAlt}
+            loading="lazy"
+            style={imagePosition ? { objectPosition: imagePosition } : undefined}
+          />
         </figure>
       </div>
     </section>
