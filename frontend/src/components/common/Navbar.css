@@ -117,6 +117,13 @@
   background: var(--ui-band);
 }
 
+/* backdrop-filter would make the fixed drawer size itself to the bar,
+   so the open menu uses a solid background instead */
+.site-nav.is-open {
+  background: var(--ui-bg);
+  backdrop-filter: none;
+}
+
 .site-nav__drawer {
   position: fixed;
   inset: var(--ui-nav-h) 0 0;

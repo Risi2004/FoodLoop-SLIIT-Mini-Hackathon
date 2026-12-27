@@ -99,7 +99,9 @@ export default function Navbar() {
   }
 
   return (
-    <header className={`site-nav${scrolled || menuOpen ? ' is-scrolled' : ''}`}>
+    <header
+      className={`site-nav${scrolled || menuOpen ? ' is-scrolled' : ''}${menuOpen ? ' is-open' : ''}`}
+    >
       <div className="ui-container site-nav__bar">
         <Link to="/" className="site-nav__brand" aria-label="FoodLoop home" onClick={closeMenu}>
           <Logo compact />
