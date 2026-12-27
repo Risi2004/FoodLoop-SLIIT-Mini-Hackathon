@@ -89,7 +89,27 @@ async function receiverItems(now) {
         tone: 'green',
       }
     }
-    if (c.status === 'picked_up' || c.status === 'approved') {
+    if (c.status === 'expired') {
+      return {
+        id: `rec-expired-${c._id}`,
+        title: `${c.foodName} expired before delivery`,
+        body: `The ${c.quantity} ${c.unit} passed its expiry before a driver could deliver it.`,
+        at: c.deliveryUpdatedAt || c.claimedAt,
+        to: '/receiver/claims',
+        tone: 'muted',
+      }
+    }
+    if (c.status === 'approved') {
+      return {
+        id: `rec-driver-${c._id}`,
+        title: `A driver is collecting ${c.foodName}`,
+        body: `A volunteer driver is heading to ${c.donorName || 'the donor'} for your ${c.quantity} ${c.unit}.`,
+        at: c.deliveryUpdatedAt || c.claimedAt,
+        to: '/receiver/claims',
+        tone: 'amber',
+      }
+    }
+    if (c.status === 'picked_up') {
       return {
         id: `rec-way-${c._id}`,
         title: `${c.foodName} is on the way`,
