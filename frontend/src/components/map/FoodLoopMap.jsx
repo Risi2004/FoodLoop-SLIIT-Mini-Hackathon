@@ -12,6 +12,7 @@ import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
 import markerIcon from 'leaflet/dist/images/marker-icon.png'
 import markerShadow from 'leaflet/dist/images/marker-shadow.png'
 import 'leaflet/dist/leaflet.css'
+import { DEMO_POINTS, fetchOsrmRoute } from './routing'
 import './FoodLoopMap.css'
 
 const DefaultIcon = L.icon({
@@ -24,12 +25,6 @@ const DefaultIcon = L.icon({
   shadowSize: [41, 41],
 })
 L.Marker.prototype.options.icon = DefaultIcon
-
-export const DEMO_POINTS = {
-  driver: { lat: 7.084, lng: 80.01, label: 'Driver' },
-  pickup: { lat: 7.091, lng: 80.002, label: 'Pickup' },
-  dropoff: { lat: 7.075, lng: 80.02, label: 'Drop-off' },
-}
 
 const driverIcon = L.divIcon({
   className: 'fl-map__driver-icon',
@@ -60,22 +55,6 @@ function FitBounds({ points, routePositions, followPoint, followOnly }) {
   }, [map, points, routePositions, followPoint, followOnly])
 
   return null
-}
-
-export async function fetchOsrmRoute(points) {
-  if (!points || points.length < 2) return null
-
-  const coords = points.map((p) => `${p.lng},${p.lat}`).join(';')
-  const url = `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`
-
-  const response = await fetch(url)
-  if (!response.ok) return null
-
-  const data = await response.json()
-  const geometry = data?.routes?.[0]?.geometry?.coordinates
-  if (!geometry?.length) return null
-
-  return geometry.map(([lng, lat]) => [lat, lng])
 }
 
 function iconForPoint(point) {
@@ -113,47 +92,49 @@ export default function FoodLoopMap({
     [safePoints]
   )
 
-  const routeWaypoints = useMemo(() => {
+  // The route depends only on the stops, not the moving driver, so key it by
+  // their coordinates: a new driver position doesn't refetch the route.
+  const routeKey = useMemo(() => {
     const pickup = safePoints.find((p) => (p.label || '').toLowerCase().includes('pickup'))
     const dropoff = safePoints.find((p) =>
       (p.label || '').toLowerCase().includes('drop')
     )
-    if (pickup && dropoff) return [pickup, dropoff]
-    return safePoints.filter((p) => !(p.label || '').toLowerCase().includes('driver'))
+    const stops =
+      pickup && dropoff
+        ? [pickup, dropoff]
+        : safePoints.filter((p) => !(p.label || '').toLowerCase().includes('driver'))
+    return stops.map((p) => `${p.lat},${p.lng}`).join(';')
   }, [safePoints])
 
   const fallbackRoute = useMemo(
-    () => routeWaypoints.map((point) => [point.lat, point.lng]),
-    [routeWaypoints]
+    () => (routeKey ? routeKey.split(';').map((pair) => pair.split(',').map(Number)) : []),
+    [routeKey]
   )
 
-  const [routePositions, setRoutePositions] = useState(fallbackRoute)
-  const [fittedOnce, setFittedOnce] = useState(false)
+  // Road route from OSRM, remembered with the stops it was fetched for.
+  const [roadRoute, setRoadRoute] = useState({ key: null, positions: null })
+  const routePositions =
+    roadRoute.key === routeKey && roadRoute.positions ? roadRoute.positions : fallbackRoute
+
+  // Which map has done its first fit; a new mapId starts over.
+  const [fittedFor, setFittedFor] = useState(null)
+  const fittedOnce = fittedFor === mapId
 
   useEffect(() => {
+    if (!showRoute || fallbackRoute.length < 2) return undefined
+
     let active = true
-    setRoutePositions(fallbackRoute)
-
-    if (!showRoute || routeWaypoints.length < 2) return undefined
-
-    fetchOsrmRoute(routeWaypoints)
+    const stops = fallbackRoute.map(([lat, lng]) => ({ lat, lng }))
+    fetchOsrmRoute(stops)
       .then((positions) => {
-        if (!active || !positions?.length) return
-        setRoutePositions(positions)
+        if (active && positions?.length) setRoadRoute({ key: routeKey, positions })
       })
-      .catch(() => {
-        if (!active) return
-        setRoutePositions(fallbackRoute)
-      })
+      .catch(() => {})
 
     return () => {
       active = false
     }
-  }, [routeWaypoints, showRoute, fallbackRoute])
-
-  useEffect(() => {
-    setFittedOnce(false)
-  }, [mapId])
+  }, [routeKey, showRoute, fallbackRoute])
 
   const mapCenter = center || driverPoint || safePoints[0] || DEMO_POINTS.driver
 
@@ -180,7 +161,7 @@ export default function FoodLoopMap({
 
         {!fittedOnce && (
           <InitialFitDone
-            onDone={() => setFittedOnce(true)}
+            onDone={() => setFittedFor(mapId)}
             points={safePoints}
             routePositions={routePositions}
           />

@@ -1,0 +1,27 @@
+.donations-map {
+  display: grid;
+  gap: 10px;
+}
+
+.donations-map__canvas {
+  height: 100%;
+  min-height: 320px;
+  border-radius: var(--ui-radius);
+  border: 1px solid var(--ui-line);
+  background: var(--ui-band);
+  z-index: 0;
+}
+
+.donations-map__note {
+  font-size: 0.75rem;
+  color: var(--ui-faint);
+}
+
+.donations-map .leaflet-tooltip {
+  font-family: var(--ui-font);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  border-radius: 8px;
+  border: 1px solid var(--ui-line);
+  box-shadow: var(--ui-shadow-sm);
+}

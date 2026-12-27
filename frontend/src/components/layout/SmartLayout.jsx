@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom'
+import PageOutlet from './PageOutlet'
 import authService from '../../services/auth.service'
 import Navbar from '../common/Navbar'
 import Header from './Header'
@@ -15,10 +15,10 @@ export default function SmartLayout() {
 
   if (isRole) {
     return (
-      <div className="fl-layout">
+      <div className="fl-layout ui-page">
         <Header role={role} />
         <main className="fl-layout__main">
-          <Outlet />
+          <PageOutlet />
         </main>
         <Footer role={role} />
       </div>
@@ -26,10 +26,10 @@ export default function SmartLayout() {
   }
 
   return (
-    <div className="fl-layout fl-layout--public">
+    <div className="fl-layout ui-page">
       <Navbar />
-      <main className="fl-layout__main">
-        <Outlet />
+      <main className="fl-layout__main ui-under-nav">
+        <PageOutlet />
       </main>
       <Footer />
     </div>

@@ -1,0 +1,80 @@
+.not-available__card {
+  max-width: 620px;
+  margin: clamp(8px, 4vw, 40px) auto 0;
+  padding: clamp(32px, 6vw, 56px);
+  border-radius: var(--ui-radius-lg);
+  border: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+  text-align: center;
+}
+
+.not-available__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 20px;
+  border-radius: 50%;
+  background: var(--ui-green-soft);
+  color: var(--ui-green-strong);
+}
+
+.not-available__eyebrow {
+  margin-bottom: 8px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+
+.not-available .not-available__title {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.not-available__text {
+  max-width: 460px;
+  margin: 12px auto 0;
+}
+
+.not-available__points {
+  display: grid;
+  gap: 10px;
+  max-width: 420px;
+  margin: 28px auto 0;
+  padding: 20px 24px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-band);
+  list-style: none;
+  text-align: left;
+}
+
+.not-available__points li {
+  position: relative;
+  padding-left: 20px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ui-ink-2);
+}
+
+.not-available__points li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.55em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ui-green);
+}
+
+.not-available__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 32px;
+}

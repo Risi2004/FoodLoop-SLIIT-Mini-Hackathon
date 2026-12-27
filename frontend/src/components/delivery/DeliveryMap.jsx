@@ -1,3 +1,4 @@
+import { MapPin } from 'lucide-react'
 import FoodLoopMap from '../map/FoodLoopMap'
 import './DeliveryMap.css'
 
@@ -18,37 +19,27 @@ function buildRoutePoints(pickup, driverLocation) {
   return points
 }
 
-export default function DeliveryMap({
-  pickup = null,
-  driverLocation = null,
-  driverArea = '',
-}) {
+export default function DeliveryMap({ pickup = null, driverLocation = null, driverArea = '' }) {
   const points = buildRoutePoints(pickup, driverLocation)
   const center = pickup?.pickupLocation || driverLocation || DEFAULT_CENTER
 
   return (
     <section className="delivery-map" aria-label="Delivery map">
-      <div className="delivery-map__location">
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-          <path
-            fill="currentColor"
-            d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 14.5 9 2.5 2.5 0 0 1 12 11.5Z"
-          />
-        </svg>
-        {pickup ? (
-          <span>
-            Pickup at: <strong>{pickup.locationLabel || 'Location not provided'}</strong>
-          </span>
-        ) : (
-          <span>
-            Your area: <strong>{driverArea || 'Not set'}</strong>
-          </span>
-        )}
-      </div>
-
       <div className="delivery-map__canvas">
         <FoodLoopMap center={center} points={points} showRoute />
       </div>
+      <p className="delivery-map__caption">
+        <MapPin size={14} strokeWidth={1.7} aria-hidden="true" />
+        {pickup ? (
+          <span>
+            Route for <strong>{pickup.donorName}</strong>: pickup, you, then drop-off
+          </span>
+        ) : (
+          <span>
+            Your area: <strong>{driverArea || 'not set'}</strong>
+          </span>
+        )}
+      </p>
     </section>
   )
 }

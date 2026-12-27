@@ -5,7 +5,9 @@ const {
   createDonation,
   getActiveDonations,
   claimDonation,
-  getDonorDonations   // <-- new function
+  getDonorDonations,
+  getDonorClaims,
+  getReceiverClaims,
 } = require('../controllers/donationController');
 
 // ----- Routes -----
@@ -15,6 +17,12 @@ router.post('/', auth, verifyDonor, createDonation);
 
 // Donor: Get their own donations
 router.get('/mine', auth, verifyDonor, getDonorDonations);
+
+// Donor: claims made on their donations
+router.get('/mine/claims', auth, verifyDonor, getDonorClaims);
+
+// Receiver: the claims they have made
+router.get('/claims/mine', auth, verifyReceiver, getReceiverClaims);
 
 // Receiver: Get all active donations
 router.get('/', auth, verifyReceiver, getActiveDonations);

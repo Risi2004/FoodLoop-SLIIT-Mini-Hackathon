@@ -1,0 +1,116 @@
+.claim-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(21, 24, 21, 0.45);
+  animation: claim-fade 0.15s ease-out;
+}
+
+.claim-modal__dialog {
+  width: min(420px, 100%);
+  display: grid;
+  gap: 20px;
+  padding: 24px;
+  border-radius: var(--ui-radius-lg, 16px);
+  background: var(--ui-surface);
+  box-shadow: 0 24px 60px rgba(21, 24, 21, 0.18);
+  animation: claim-rise 0.18s ease-out;
+}
+
+.claim-modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.claim-modal .claim-modal__title {
+  margin-top: 2px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.claim-modal__close {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: -6px -6px 0 0;
+  border-radius: 50%;
+  color: var(--ui-muted);
+}
+
+.claim-modal__close:hover {
+  background: var(--ui-band);
+  color: var(--ui-ink);
+}
+
+.claim-modal__qty {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 46px;
+  gap: 8px;
+}
+
+.claim-modal__qty input {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+}
+
+.claim-modal__qty input::-webkit-outer-spin-button,
+.claim-modal__qty input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.claim-modal__qty button {
+  display: grid;
+  place-items: center;
+  height: 46px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-ink-2);
+}
+
+.claim-modal__qty button:hover:not(:disabled) {
+  border-color: var(--ui-line-strong);
+}
+
+.claim-modal__qty button:disabled {
+  color: var(--ui-faint);
+  cursor: not-allowed;
+}
+
+.claim-modal__all {
+  font: inherit;
+  color: var(--ui-green);
+  font-weight: 500;
+}
+
+.claim-modal__all:hover {
+  text-decoration: underline;
+}
+
+.claim-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@keyframes claim-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes claim-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

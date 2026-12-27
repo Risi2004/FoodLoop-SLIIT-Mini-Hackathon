@@ -8,28 +8,10 @@
   flex: 1;
 }
 
-.fl-layout--public {
-  background: var(--fl-bg);
-}
-
-.fl-layout--public .fl-layout__main {
-  padding-top: 0;
-}
-
-.fl-layout--public .about-story-card h1,
-.fl-layout--public .contact-page__intro h1,
-.fl-layout--public .fl-hero-on-dark h1,
-.fl-layout--public .fl-hero-on-dark h2 {
-  color: var(--fl-text-on-dark);
-}
-
-.fl-layout--public .about-story-card > p,
-.fl-layout--public .contact-page__intro p,
-.fl-layout--public .fl-hero-on-dark p {
-  color: rgba(245, 250, 247, 0.82);
-}
-
-.fl-layout--public .fl-hero-on-dark h1 span,
-.fl-layout--public .about-story-card h1 span {
-  color: var(--fl-lime);
+.fl-page-loading {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+  color: var(--fl-text-muted);
+  font-size: 0.95rem;
 }

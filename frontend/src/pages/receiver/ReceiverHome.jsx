@@ -1,173 +1,190 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import receiverHeroImg from '../../assets/images/receiver.png'
-import RoleContact from '../../components/home/RoleContact'
-import '../../styles/roleHome.css'
+import { AlertCircle, ArrowRight, CalendarDays, Search, Store, UtensilsCrossed } from 'lucide-react'
+import AppHead from '../../components/ui/AppHead'
+import EmptyState from '../../components/ui/EmptyState'
+import { getActiveDonations } from '../../api/donationApi'
+import { useAuth } from '../../context/AuthContext'
+import useMyClaims from '../../hooks/useMyClaims'
+import { claimStatus } from '../../utils/claims'
+import { expiryLabel, formatDate } from '../../utils/donations'
+import { displayNameOf } from '../../utils/profile'
+import './ReceiverHome.css'
 
-const features = [
-  {
-    id: 'find',
-    title: 'Nearby Surplus Discovery',
-    description:
-      'Browse verified listings close to your kitchen so you can claim fresh surplus faster.',
-  },
-  {
-    id: 'claim',
-    title: 'One-Tap Claims',
-    description:
-      'Reserve what your community needs in seconds and coordinate pickup with clear status updates.',
-  },
-  {
-    id: 'impact',
-    title: 'Impact Tracking',
-    description:
-      'See meals received, badges earned, and community score so every claim stays measurable.',
-  },
-]
-
-const rewardTiers = [
-  {
-    id: 'bronze',
-    name: 'Community Ally',
-    requirement: '25+ Verified Claims',
-    popular: false,
-    perks: ['Claim priority alerts', 'Basic impact report'],
-  },
-  {
-    id: 'silver',
-    name: 'Kitchen Champion',
-    requirement: '100+ Verified Claims',
-    popular: true,
-    perks: ['Featured NGO profile', 'Weekly surplus digest', 'Priority support'],
-  },
-  {
-    id: 'gold',
-    name: 'Impact Leader',
-    requirement: '250+ Verified Claims',
-    popular: false,
-    perks: ['Custom impact dashboard', 'Partnership invites', 'Annual recognition'],
-  },
-]
+const DAY = 24 * 60 * 60 * 1000
 
 export default function ReceiverHome() {
-  const [feedback, setFeedback] = useState('')
-  const [sent, setSent] = useState(false)
+  const { user } = useAuth()
+  const name = displayNameOf(user)
+  const { claims, loading: claimsLoading } = useMyClaims()
+  const [state, setState] = useState({ donations: [], loading: true, error: '', loadedAt: 0 })
 
-  function handleFeedbackSubmit(event) {
-    event.preventDefault()
-    setFeedback('')
-    setSent(true)
-    window.setTimeout(() => setSent(false), 2500)
-  }
+  useEffect(() => {
+    let active = true
+    getActiveDonations()
+      .then((res) => {
+        if (active) {
+          setState({
+            donations: Array.isArray(res.data) ? res.data : [],
+            loading: false,
+            error: '',
+            loadedAt: Date.now(),
+          })
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setState({
+            donations: [],
+            loading: false,
+            error: err.response?.data?.error || 'We couldn’t load available food. Try again in a moment.',
+            loadedAt: Date.now(),
+          })
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const { donations, loading, error, loadedAt } = state
+  const soon = donations.filter(
+    (d) => d.expiryDate && new Date(d.expiryDate).getTime() - loadedAt <= 2 * DAY
+  ).length
+  const show = (n) => (loading || error ? '–' : n)
 
   return (
-    <div className="role-home">
-      <section className="page role-home__hero">
-        <div className="role-home__copy fl-hero-on-dark">
-          <p className="role-home__kicker">Receiver Hub</p>
-          <h1>Empowering Communities through Nutritious Surplus</h1>
-          <p>
-            Discover verified surplus nearby, claim what your community needs, and
-            track the impact you create with every pickup.
-          </p>
-          <div className="role-home__actions">
-            <Link to="/receiver/find" className="role-home__cta">
-              Claim Food
+    <div className="app-page receiver-home">
+      <div className="ui-container">
+        <AppHead
+          title={`Hello, ${name}`}
+          subtitle="Here’s what’s available to claim today."
+          actions={
+            <Link to="/receiver/find" className="ui-btn ui-btn--primary">
+              <Search size={16} strokeWidth={1.8} />
+              Find food
             </Link>
-            <Link to="/receiver/claims" className="role-home__cta-ghost">
-              My Claims
-            </Link>
+          }
+        />
+
+        <div className="app-stats receiver-home__stats">
+          <div className="app-stat">
+            <span className="app-stat__label">Available now</span>
+            <strong className="app-stat__value">{show(donations.length)}</strong>
+            <span className="app-stat__note">Open listings</span>
           </div>
-          <div className="role-home__proof">
-            <div className="role-home__avatars" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
-            <p>1.2M+ meals diverted from landfills</p>
+          <div className="app-stat">
+            <span className="app-stat__label">Expiring soon</span>
+            <strong className="app-stat__value">{show(soon)}</strong>
+            <span className="app-stat__note">Within two days</span>
+          </div>
+          <div className="app-stat">
+            <span className="app-stat__label">Your claims</span>
+            <strong className="app-stat__value">{claimsLoading ? '–' : claims.length}</strong>
+            <span className="app-stat__note">
+              {claims.filter((c) => claimStatus(c).key === 'delivered').length} delivered so far
+            </span>
           </div>
         </div>
 
-        <div className="role-home__visual-card">
-          <img
-            src={receiverHeroImg}
-            alt="Community receiver reviewing available surplus listings"
-          />
-          <div className="role-home__badge">Ready to claim</div>
-        </div>
-      </section>
-
-      <section className="page">
-        <div className="fl-section-head">
-          <p className="role-home__eyebrow">Receiver Tools</p>
-          <h2>Find, Claim &amp; Measure</h2>
-          <p>Everything your kitchen needs to turn surplus into meals</p>
-        </div>
-        <div className="role-home__feature-grid">
-          {features.map((feature) => (
-            <article key={feature.id} className="role-feature-card">
-              <span className="role-feature-card__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="22" height="22">
-                  <path
-                    fill="currentColor"
-                    d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5Zm-1 14-4-4 1.4-1.4L11 13.2l4.6-4.6L17 10Z"
-                  />
-                </svg>
-              </span>
-              <h3>{feature.title}</h3>
-              <p>{feature.description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="page role-home__feedback">
-        <h2>Tell us what you think about FoodLoop</h2>
-        <form className="role-home__feedback-form" onSubmit={handleFeedbackSubmit}>
-          <textarea
-            value={feedback}
-            onChange={(event) => setFeedback(event.target.value)}
-            placeholder="What worked well on your last claim?"
-            rows={5}
-            required
-          />
-          <div className="role-home__feedback-actions">
-            {sent && <span className="role-home__toast">Thanks for the feedback!</span>}
-            <button type="submit">Send</button>
-          </div>
-        </form>
-      </section>
-
-      <section className="page">
-        <div className="fl-section-head">
-          <h2>Community Milestones</h2>
-          <p>Unlock recognition as you feed more people</p>
-        </div>
-        <div className="role-home__reward-grid">
-          {rewardTiers.map((tier) => (
-            <article
-              key={tier.id}
-              className={`role-reward-card${tier.popular ? ' is-popular' : ''}`}
-            >
-              {tier.popular && (
-                <span className="role-reward-card__tag">Most Popular</span>
+        <div className="receiver-home__grid">
+          <section className="app-panel">
+            <div className="app-panel__head">
+              <h2 className="app-panel__title">Newest listings</h2>
+              {donations.length > 0 && (
+                <Link to="/receiver/find" className="app-panel__link">
+                  See all
+                </Link>
               )}
-              <h3>{tier.name}</h3>
-              <p className="role-reward-card__req">{tier.requirement}</p>
-              <ul>
-                {tier.perks.map((perk) => (
-                  <li key={perk}>{perk}</li>
+            </div>
+
+            {loading && (
+              <div className="receiver-home__loading">
+                <div className="ui-skeleton" />
+                <div className="ui-skeleton" />
+                <div className="ui-skeleton" />
+              </div>
+            )}
+
+            {!loading && error && (
+              <div className="ui-alert ui-alert--danger" role="alert">
+                <AlertCircle size={16} strokeWidth={1.8} />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {!loading && !error && donations.length === 0 && (
+              <EmptyState
+                icon={UtensilsCrossed}
+                title="No food available right now"
+                text="Donors post surplus through the day. Check back a little later."
+              />
+            )}
+
+            {!loading && donations.length > 0 && (
+              <ul className="receiver-home__list">
+                {donations.slice(0, 5).map((donation) => (
+                  <li key={donation._id}>
+                    <div>
+                      <h3>{donation.foodName}</h3>
+                      <p>
+                        <span>
+                          <Store size={13} strokeWidth={1.7} aria-hidden="true" />
+                          {donation.donorId?.businessName || 'Community donor'}
+                        </span>
+                        <span>
+                          <CalendarDays size={13} strokeWidth={1.7} aria-hidden="true" />
+                          {expiryLabel(donation.expiryDate, loadedAt)}
+                        </span>
+                      </p>
+                    </div>
+                    <span className="receiver-home__qty">
+                      <strong>{donation.remainingQuantity}</strong> {donation.unit}
+                    </span>
+                  </li>
                 ))}
               </ul>
-            </article>
-          ))}
-        </div>
-      </section>
+            )}
+          </section>
 
-      <RoleContact
-        blurb="Questions about claims, partnerships, or volunteering? Reach out and we'll get back to you."
-        subjects={['General Inquiry', 'Claim Support', 'Partnership']}
-      />
+          <aside className="app-panel">
+            <div className="app-panel__head">
+              <h2 className="app-panel__title">Your recent claims</h2>
+              {claims.length > 0 && (
+                <Link to="/receiver/claims" className="app-panel__link">
+                  View all
+                </Link>
+              )}
+            </div>
+            {claimsLoading ? (
+              <div className="ui-skeleton receiver-home__claims-skeleton" />
+            ) : claims.length === 0 ? (
+              <div className="receiver-home__no-claims">
+                <p className="ui-body">You haven’t claimed anything yet.</p>
+                <Link to="/receiver/find" className="ui-btn ui-btn--outline ui-btn--sm">
+                  Browse food
+                  <ArrowRight size={15} strokeWidth={1.8} />
+                </Link>
+              </div>
+            ) : (
+              <ul className="receiver-home__claims">
+                {claims.slice(0, 4).map((claim) => {
+                  const status = claimStatus(claim)
+                  return (
+                    <li key={claim._id}>
+                      <span className="receiver-home__claim-name">{claim.foodName}</span>
+                      <span className="ui-small">
+                        {claim.quantity} {claim.unit} · {formatDate(claim.claimedAt)}
+                      </span>
+                      <span className={`ui-badge ui-badge--${status.tone}`}>{status.label}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </aside>
+        </div>
+      </div>
     </div>
   )
 }

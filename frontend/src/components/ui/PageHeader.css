@@ -1,0 +1,27 @@
+.page-header {
+  padding-block: clamp(48px, 7vw, 96px) clamp(40px, 5vw, 64px);
+}
+
+.page-header__inner {
+  display: flex;
+  flex-direction: column;
+}
+
+.page-header--center .page-header__inner {
+  align-items: center;
+  text-align: center;
+}
+
+.page-header .page-header__title {
+  max-width: 880px;
+  font-size: clamp(2.25rem, 5vw, 4rem);
+}
+
+.page-header__lead {
+  max-width: 580px;
+  margin-top: 22px;
+}
+
+.page-header__extra {
+  margin-top: 28px;
+}

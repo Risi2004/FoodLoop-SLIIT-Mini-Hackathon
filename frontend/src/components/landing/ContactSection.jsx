@@ -1,143 +1,141 @@
-import React, { useState } from 'react';
-import { Mail, MapPin, Send, CheckCircle } from 'lucide-react';
-import './ContactSection.css';
+import { useState } from 'react'
+import { ArrowRight, Mail, MapPin } from 'lucide-react'
+import teamImg from '../../assets/images/contact-volunteers.webp'
+import './ContactSection.css'
 
-export default function ContactSection() {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    role: 'General Inquiry',
-    message: ''
-  });
-  const [isSubmitted, setIsSubmitted] = useState(false);
+const CONTACT_EMAIL = 'foodloop@gmail.com'
+const EMPTY_FORM = { name: '', email: '', subject: 'General question', message: '' }
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!formData.name || !formData.email || !formData.message) return;
-    setIsSubmitted(true);
-    setTimeout(() => {
-      setIsSubmitted(false);
-      setFormData({ name: '', email: '', role: 'General Inquiry', message: '' });
-    }, 4000);
-  };
+/** Contact form. `asPage` makes it the main heading of the Contact page. */
+export default function ContactSection({ asPage = false }) {
+  const Heading = asPage ? 'h1' : 'h2'
+  const [form, setForm] = useState(EMPTY_FORM)
+  const [opened, setOpened] = useState(false)
+
+  const update = (field) => (event) => setForm((prev) => ({ ...prev, [field]: event.target.value }))
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    // No backend inbox yet: hand the message to the visitor's email app.
+    const subject = `[FoodLoop] ${form.subject}`
+    const body = `${form.message}\n\nFrom: ${form.name} <${form.email}>`
+    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    setOpened(true)
+  }
 
   return (
-    <section id="contact" className="contact-section">
-      <div className="container">
-        <div className="contact-grid">
-          {/* Left Column: Info */}
-          <div className="contact-info-col">
-            <div className="contact-badge">
-              <span className="badge-dot"></span>
-              <span>Get In Touch</span>
+    <section
+      id="contact"
+      className={`ui-section contact${asPage ? ' contact--page' : ' ui-section--band'}`}
+    >
+      <div className="ui-container contact__grid">
+        <div className="contact__intro">
+          <Heading className={asPage ? 'ui-display contact__title' : 'ui-h2'}>
+            Questions or
+            <br />
+            <span className="ui-accent">partnerships?</span>
+          </Heading>
+          <p className="ui-body contact__text">
+            Write to us about donating, volunteering or receiving food. The form opens your email
+            app with your message filled in.
+          </p>
+
+          <ul className="contact__details">
+            <li>
+              <Mail size={18} strokeWidth={1.6} aria-hidden="true" />
+              <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+            </li>
+            <li>
+              <MapPin size={18} strokeWidth={1.6} aria-hidden="true" />
+              <span>Colombo, Sri Lanka</span>
+            </li>
+          </ul>
+
+          {asPage && (
+            <img
+              src={teamImg}
+              alt="A circle of smiling volunteers joining hands, seen from below against the sky"
+              className="contact__photo"
+              loading="lazy"
+            />
+          )}
+        </div>
+
+        <div className="ui-card contact__card">
+          {opened ? (
+            <div className="contact__done" role="status">
+              <h3 className="ui-h3">Check your email app</h3>
+              <p className="ui-body">
+                Your message should be open and ready to send. If nothing opened, write to us at{' '}
+                <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+              </p>
+              <button
+                type="button"
+                className="ui-btn ui-btn--outline ui-btn--sm"
+                onClick={() => {
+                  setForm(EMPTY_FORM)
+                  setOpened(false)
+                }}
+              >
+                Write another message
+              </button>
             </div>
-
-            <h2 className="contact-heading">We'd love to hear from you.</h2>
-            <p className="contact-subheading">
-              Have questions about FoodLoop or want to partner with us? Drop a line and our team will get back to you shortly.
-            </p>
-
-            <div className="contact-cards-stack">
-              <div className="contact-card-item">
-                <div className="contact-card-icon-box">
-                  <Mail size={22} className="contact-icon" />
-                </div>
-                <div className="contact-card-details">
-                  <h4>Email Us</h4>
-                  <p>Our friendly team is here to help.</p>
-                  <a href="mailto:foodloop@gmail.com" className="contact-link">
-                    foodloop@gmail.com
-                  </a>
-                </div>
+          ) : (
+            <form className="contact__form" onSubmit={handleSubmit}>
+              <div className="contact__row">
+                <label className="ui-field">
+                  <span className="ui-label">Name</span>
+                  <input
+                    className="ui-input"
+                    type="text"
+                    autoComplete="name"
+                    value={form.name}
+                    onChange={update('name')}
+                    required
+                  />
+                </label>
+                <label className="ui-field">
+                  <span className="ui-label">Email</span>
+                  <input
+                    className="ui-input"
+                    type="email"
+                    autoComplete="email"
+                    value={form.email}
+                    onChange={update('email')}
+                    required
+                  />
+                </label>
               </div>
 
-              <div className="contact-card-item">
-                <div className="contact-card-icon-box">
-                  <MapPin size={22} className="contact-icon" />
-                </div>
-                <div className="contact-card-details">
-                  <h4>Visit Us</h4>
-                  <p>Come say hello at our office HQ.</p>
-                  <span className="contact-highlight">
-                    Colombo, Sri Lanka
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
+              <label className="ui-field">
+                <span className="ui-label">I’m writing about</span>
+                <select className="ui-input" value={form.subject} onChange={update('subject')}>
+                  <option>General question</option>
+                  <option>Donating food</option>
+                  <option>Volunteering as a driver</option>
+                  <option>Receiving food for an organisation</option>
+                </select>
+              </label>
 
-          {/* Right Column: Form */}
-          <div className="contact-form-col">
-            <div className="contact-form-card">
-              {isSubmitted ? (
-                <div className="form-success-state">
-                  <CheckCircle size={54} className="success-icon" />
-                  <h3>Message Sent Successfully!</h3>
-                  <p>Thank you for reaching out. A FoodLoop coordinator will respond within 24 hours.</p>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="contact-form">
-                  <div className="form-row">
-                    <div className="form-group">
-                      <label htmlFor="name">Name</label>
-                      <input 
-                        id="name" 
-                        type="text" 
-                        placeholder="John Doe" 
-                        value={formData.name}
-                        onChange={(e) => setFormData({...formData, name: e.target.value})}
-                        required
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label htmlFor="email">Email</label>
-                      <input 
-                        id="email" 
-                        type="email" 
-                        placeholder="john@example.com" 
-                        value={formData.email}
-                        onChange={(e) => setFormData({...formData, email: e.target.value})}
-                        required
-                      />
-                    </div>
-                  </div>
+              <label className="ui-field">
+                <span className="ui-label">Message</span>
+                <textarea
+                  className="ui-input"
+                  rows={5}
+                  value={form.message}
+                  onChange={update('message')}
+                  required
+                />
+              </label>
 
-                  <div className="form-group">
-                    <label htmlFor="role">Subject</label>
-                    <select 
-                      id="role"
-                      value={formData.role}
-                      onChange={(e) => setFormData({...formData, role: e.target.value})}
-                    >
-                      <option value="General Inquiry">General Inquiry</option>
-                      <option value="Donor / Restaurant">Donor / Restaurant</option>
-                      <option value="Volunteer">Volunteer</option>
-                      <option value="NGO Representative">NGO Representative</option>
-                    </select>
-                  </div>
-
-                  <div className="form-group">
-                    <label htmlFor="message">Message</label>
-                    <textarea 
-                      id="message" 
-                      rows={4}
-                      placeholder="Tell us how we can help..." 
-                      value={formData.message}
-                      onChange={(e) => setFormData({...formData, message: e.target.value})}
-                      required
-                    ></textarea>
-                  </div>
-
-                  <button type="submit" className="contact-submit-btn">
-                    <span>Send Message</span>
-                    <Send size={16} />
-                  </button>
-                </form>
-              )}
-            </div>
-          </div>
+              <button type="submit" className="ui-btn ui-btn--primary contact__submit">
+                Write email
+                <ArrowRight size={16} strokeWidth={1.8} />
+              </button>
+            </form>
+          )}
         </div>
       </div>
     </section>
-  );
+  )
 }

@@ -1,68 +1,41 @@
-import React from 'react';
-import { CheckCircle2, Sparkles, Scan, ArrowUpRight } from 'lucide-react';
-import heroImg from '../../assets/hero-kitchen.jpg';
-import './HeroSection.css';
+import { Link } from 'react-router-dom'
+import { ArrowRight } from 'lucide-react'
+import heroImg from '../../assets/images/hero-kitchen-packing.webp'
+import './HeroSection.css'
 
 export default function HeroSection() {
   return (
-    <section id="home" className="hero-section">
-      <div className="hero-image-wrapper">
-        <img 
-          src={heroImg} 
-          alt="FoodLoop Food Rescue & Listing with AI" 
-          className="hero-bg-img"
-        />
-        <div className="hero-overlay"></div>
-
-        {/* Bottom row: glass card on the left, scan effect on the right */}
-        <div className="hero-content-container container">
-          <div className="hero-glass-card glass-panel-dark">
-            <div className="card-badge">
-              <Sparkles size={16} className="sparkle-icon" />
-              <span>Smart Rescue System</span>
-            </div>
-            <h1 className="hero-title">
-              AI-powered photo uploads for instant food categorization and listing.
-            </h1>
-            <p className="hero-desc">
-              Transform surplus edible food into life-saving meals with automated nutritional categorization, instant quality estimation, and frictionless NGO distribution.
-            </p>
-            <div className="hero-actions">
-              <a href="#about" className="hero-primary-btn">
-                <span>Explore Platform</span>
-                <ArrowUpRight size={18} />
-              </a>
-              <a href="#how-it-works" className="hero-secondary-btn">
-                <span>See How It Works</span>
-              </a>
-            </div>
-          </div>
-
-          {/* Scan target + AI verification badge. Laid out in the same row as
-              the card so the two can never overlap at any window size. */}
-          <div className="hero-scan" aria-hidden="true">
-            <div className="hero-scanner-frame">
-              <div className="scan-corner tl"></div>
-              <div className="scan-corner tr"></div>
-              <div className="scan-corner bl"></div>
-              <div className="scan-corner br"></div>
-              <div className="scan-bar"></div>
-            </div>
-            <div className="hero-verified-badge glass-panel-dark animate-float">
-              <div className="verified-badge-icon">
-                <CheckCircle2 className="check-icon" size={22} />
-              </div>
-              <div className="verified-badge-text">
-                <div className="verified-title-row">
-                  <span className="verified-title">FRESHNESS VERIFIED</span>
-                  <span className="live-dot"></span>
-                </div>
-                <span className="verified-subtitle">Listing ready for collection</span>
-              </div>
-            </div>
-          </div>
+    <section id="home" className="hero">
+      <div className="ui-container hero__intro">
+        <h1 className="ui-display hero__title">
+          Surplus food, delivered
+          <br />
+          <span className="ui-accent">to people who need it.</span>
+        </h1>
+        <p className="ui-lead hero__lead">
+          Restaurants, bakeries and hotels list food they can’t sell. Community kitchens claim
+          it, and volunteer drivers deliver it.
+        </p>
+        <div className="hero__actions">
+          <Link to="/signup/donor" className="ui-btn ui-btn--primary">
+            Donate food
+            <ArrowRight size={16} strokeWidth={1.8} />
+          </Link>
+          <Link to="/signup/receiver" className="ui-btn ui-btn--ghost">
+            Find food for your organisation
+          </Link>
         </div>
       </div>
+
+      <div className="ui-container">
+        <figure className="hero__media">
+          <img
+            src={heroImg}
+            alt="Kitchen staff packing soup, noodles, salads and fried chicken into takeaway boxes and delivery bags"
+            fetchPriority="high"
+          />
+        </figure>
+      </div>
     </section>
-  );
+  )
 }

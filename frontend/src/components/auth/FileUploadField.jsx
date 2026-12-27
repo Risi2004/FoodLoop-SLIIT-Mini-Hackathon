@@ -1,67 +1,40 @@
-import React, { useRef, useState } from 'react';
-import { Upload, FileCheck, X } from 'lucide-react';
-import './FileUploadField.css';
+import { useRef } from 'react'
+import { FileText, Paperclip, X } from 'lucide-react'
+import './FileUploadField.css'
 
-export default function FileUploadField({ label, id, onChange, required = false }) {
-  const [fileName, setFileName] = useState('');
-  const fileInputRef = useRef(null);
+/** One-file picker row. The parent owns the chosen file. */
+export default function FileUploadField({ id, label, file, onChange, accept = 'image/*,.pdf' }) {
+  const input = useRef(null)
 
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setFileName(file.name);
-      if (onChange) onChange(file);
-    }
-  };
-
-  const handleRemove = (e) => {
-    e.stopPropagation();
-    setFileName('');
-    if (fileInputRef.current) fileInputRef.current.value = '';
-    if (onChange) onChange(null);
-  };
+  function clear() {
+    if (input.current) input.current.value = ''
+    onChange(null)
+  }
 
   return (
-    <div className="file-upload-wrapper">
-      <div className="file-upload-header">
-        <label htmlFor={id} className="file-upload-label">{label}</label>
-        <button 
-          type="button" 
-          className="add-file-btn"
-          onClick={() => fileInputRef.current?.click()}
-        >
-          Add File
+    <div className={`file-field${file ? ' has-file' : ''}`}>
+      <input
+        ref={input}
+        id={id}
+        type="file"
+        accept={accept}
+        hidden
+        onChange={(event) => onChange(event.target.files?.[0] || null)}
+      />
+      {file ? <FileText size={17} strokeWidth={1.6} /> : <Paperclip size={17} strokeWidth={1.6} />}
+      <div className="file-field__text">
+        <span className="file-field__label">{label}</span>
+        {file && <span className="file-field__name">{file.name}</span>}
+      </div>
+      {file ? (
+        <button type="button" className="file-field__clear" onClick={clear} aria-label={`Remove ${label}`}>
+          <X size={15} strokeWidth={1.8} />
         </button>
-      </div>
-
-      <div 
-        className={`file-dropzone ${fileName ? 'has-file' : ''}`}
-        onClick={() => fileInputRef.current?.click()}
-      >
-        <input 
-          type="file" 
-          id={id}
-          ref={fileInputRef} 
-          onChange={handleFileChange}
-          style={{ display: 'none' }}
-          required={required && !fileName}
-        />
-
-        {fileName ? (
-          <div className="file-selected-info">
-            <FileCheck size={18} className="file-ok-icon" />
-            <span className="file-name-text">{fileName}</span>
-            <button type="button" className="file-remove-btn" onClick={handleRemove}>
-              <X size={14} />
-            </button>
-          </div>
-        ) : (
-          <div className="dropzone-placeholder">
-            <Upload size={16} className="upload-cloud-icon" />
-            <span>Import or Drag File</span>
-          </div>
-        )}
-      </div>
+      ) : (
+        <label htmlFor={id} className="file-field__choose">
+          Choose file
+        </label>
+      )}
     </div>
-  );
+  )
 }

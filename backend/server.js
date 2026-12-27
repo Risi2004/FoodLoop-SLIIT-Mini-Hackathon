@@ -1,63 +1,10 @@
-const express = require('express');
-const cors = require('cors');
 require('dotenv').config();
 
 const connectDB = require('./src/config/db');
-const apiRouter = require('./src/routes');
-const errorHandler = require('./src/middleware/error.middleware');
-const ApiError = require('./src/utils/ApiError');
-
-// Initialize express app
-const app = express();
+const app = require('./src/app');
 
 // Connect to MongoDB
 connectDB();
-
-// CORS Configuration for Local & Vercel Deployments
-const allowedOrigins = [
-  'http://localhost:5173',
-  'http://localhost:3000',
-  'http://localhost:5174',
-  // Production frontend, so the live site works even if CORS_ORIGIN is unset
-  'https://food-loop-sliit-mini-hackathon.vercel.app',
-  ...(process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map(o => o.trim()).filter(Boolean) : [])
-];
-// CORS_ORIGIN=* is an explicit opt-in to allow every origin
-const allowAnyOrigin = allowedOrigins.includes('*');
-
-app.use(cors({
-  origin: function (origin, callback) {
-    // Non-browser clients (curl, health checks) send no Origin header
-    if (!origin) return callback(null, true);
-    return callback(null, allowAnyOrigin || allowedOrigins.includes(origin));
-  },
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
-}));
-
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-
-// Root welcome route
-app.get('/', (req, res) => {
-  res.json({
-    message: 'FoodLoop API Gateway is running 🚀',
-    version: '1.0.0',
-    documentation: '/api/health'
-  });
-});
-
-// API Routes (auth + driver/pickup + donations)
-app.use('/api', apiRouter);
-
-// Catch 404 and forward to error handler
-app.use((req, res, next) => {
-  next(new ApiError(404, `Cannot ${req.method} ${req.originalUrl} - Route not found`));
-});
-
-// Centralized Error Handling Middleware
-app.use(errorHandler);
 
 // Port
 const PORT = process.env.PORT || 5000;
