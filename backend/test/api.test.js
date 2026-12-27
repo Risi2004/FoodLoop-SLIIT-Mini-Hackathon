@@ -139,4 +139,142 @@ test.describe('API', { skip }, () => {
     assert.equal((await call('GET', '/donations/mine/claims', { as: 'donor' })).status, 200);
     assert.equal((await call('GET', '/donations/mine/claims', { as: 'receiver' })).status, 403);
   });
+
+  // ---------- Delivery flow ----------
+
+  const DONOR_SPOT = { lat: 6.9147, lng: 79.8778 };
+  const RECEIVER_SPOT = { lat: 6.9022, lng: 79.8607 };
+  const FAR_AWAY = { lat: 7.2906, lng: 80.6337 };
+
+  function tomorrow() {
+    const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    return d.toISOString().slice(0, 10);
+  }
+
+  /** Post a donation, pin it, and have the receiver claim it. Returns the pickup. */
+  async function claimedPickup(foodName) {
+    const Donation = require('../src/models/Donation');
+    const Pickup = require('../src/models/Pickup');
+    let res = await call('POST', '/donations', {
+      as: 'donor',
+      body: { foodName, totalQuantity: 10, unit: 'portions', pickupAddress: 'Somewhere', expiryDate: tomorrow() },
+    });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    await Donation.updateOne({ _id: res.body._id }, { location: DONOR_SPOT });
+
+    res = await call('PUT', `/donations/${res.body._id}/claim`, { as: 'receiver', body: { quantity: 4 } });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    // Give the drop-off a real point too, as if the receiver's address was found
+    await Pickup.updateOne(
+      { _id: res.body.pickupId },
+      { dropoffLocation: RECEIVER_SPOT, dropoffApproximate: false }
+    );
+    return Pickup.findById(res.body.pickupId).lean();
+  }
+
+  test('donations and claims refuse bad units, quantities and expired food', async () => {
+    const Donation = require('../src/models/Donation');
+    const base = { foodName: 'Rice', pickupAddress: 'Somewhere', expiryDate: tomorrow() };
+
+    let res = await call('POST', '/donations', { as: 'donor', body: { ...base, totalQuantity: 2.5, unit: 'boxes' } });
+    assert.equal(res.status, 400);
+    res = await call('POST', '/donations', { as: 'donor', body: { ...base, totalQuantity: 9999999, unit: 'kg' } });
+    assert.equal(res.status, 400);
+    res = await call('POST', '/donations', { as: 'donor', body: { ...base, totalQuantity: 3, unit: 'buckets' } });
+    assert.equal(res.status, 400);
+
+    res = await call('POST', '/donations', { as: 'donor', body: { ...base, totalQuantity: 5, unit: 'pieces' } });
+    assert.equal(res.status, 201);
+    const id = res.body._id;
+    res = await call('PUT', `/donations/${id}/claim`, { as: 'receiver', body: { quantity: 1.5 } });
+    assert.equal(res.status, 400, 'half a piece');
+
+    // Expired while the receiver's page was still open
+    await Donation.updateOne({ _id: id }, { expiryDate: new Date(Date.now() - 60000) });
+    res = await call('PUT', `/donations/${id}/claim`, { as: 'receiver', body: { quantity: 1 } });
+    assert.equal(res.status, 409);
+    assert.match(res.body.error, /expired/i);
+  });
+
+  test('a delivery goes driver -> donor -> receiver, with arrival checks', async () => {
+    const DonationClaim = require('../src/models/DonationClaim');
+    const pickup = await claimedPickup('Curry');
+    assert.equal(pickup.status, 'available');
+    assert.equal(pickup.driverLocation, null, 'no driver position before a driver accepts');
+
+    // The board sorts by distance from the driver
+    let res = await call('GET', `/pickups/available?lat=${FAR_AWAY.lat}&lng=${FAR_AWAY.lng}`, { as: 'driver' });
+    assert.equal(res.status, 200);
+    const listed = res.body.pickups.find((p) => p._id === String(pickup._id));
+    assert.ok(listed.distanceFromYouKm > 50, 'distance from the driver, not the trip length');
+
+    res = await call('POST', `/pickups/${pickup._id}/confirm`, { as: 'driver', body: FAR_AWAY });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.status, 'assigned');
+    assert.equal((await DonationClaim.findById(pickup.claimId)).status, 'approved');
+
+    // Strangers see the delivery but not where the driver is
+    res = await call('GET', `/pickups/tracking/${pickup.trackingId}`);
+    assert.equal(res.body.driverLocation, undefined);
+    res = await call('GET', `/pickups/tracking/${pickup.trackingId}`, { as: 'driver' });
+    assert.deepEqual(res.body.driverLocation, FAR_AWAY);
+
+    // Too far from the donor: asked to confirm, then allowed
+    res = await call('POST', `/pickups/${pickup._id}/collect`, { as: 'driver', body: FAR_AWAY });
+    assert.equal(res.status, 409);
+    assert.equal(res.body.details.code, 'TOO_FAR');
+    res = await call('POST', `/pickups/${pickup._id}/collect`, { as: 'driver', body: DONOR_SPOT });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.status, 'in_transit');
+    assert.equal((await DonationClaim.findById(pickup.claimId)).status, 'picked_up');
+
+    // A rough wi-fi fix is ignored
+    res = await call('PATCH', `/pickups/${pickup._id}/location`, { as: 'driver', body: { ...FAR_AWAY, accuracy: 900 } });
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body.driverLocation, DONOR_SPOT);
+
+    res = await call('POST', `/pickups/${pickup._id}/complete`, { as: 'driver', body: FAR_AWAY });
+    assert.equal(res.body.details?.code, 'TOO_FAR');
+    res = await call('POST', `/pickups/${pickup._id}/complete`, { as: 'driver', body: { ...FAR_AWAY, force: true } });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.status, 'completed');
+    assert.deepEqual(res.body.driverLocation, FAR_AWAY, 'the real last position is kept');
+    assert.equal((await DonationClaim.findById(pickup.claimId)).status, 'delivered');
+  });
+
+  test('expired food cannot be collected or handed over', async () => {
+    const Pickup = require('../src/models/Pickup');
+    const DonationClaim = require('../src/models/DonationClaim');
+    const pickup = await claimedPickup('Bread');
+
+    let res = await call('POST', `/pickups/${pickup._id}/confirm`, { as: 'driver', body: DONOR_SPOT });
+    assert.equal(res.status, 200);
+    res = await call('POST', `/pickups/${pickup._id}/collect`, { as: 'driver', body: DONOR_SPOT });
+    assert.equal(res.status, 200);
+
+    // Midnight passes on the way
+    await Pickup.updateOne({ _id: pickup._id }, { expiresAt: new Date(Date.now() - 60000) });
+    res = await call('POST', `/pickups/${pickup._id}/complete`, { as: 'driver', body: RECEIVER_SPOT });
+    assert.equal(res.status, 409);
+    assert.equal(res.body.details.code, 'EXPIRED');
+    assert.equal((await Pickup.findById(pickup._id)).status, 'expired');
+    assert.equal((await DonationClaim.findById(pickup.claimId)).status, 'expired');
+  });
+
+  test('a driver can hand a job back before collecting it', async () => {
+    const pickup = await claimedPickup('Soup');
+    let res = await call('POST', `/pickups/${pickup._id}/confirm`, { as: 'driver' });
+    assert.equal(res.status, 200);
+    res = await call('POST', `/pickups/${pickup._id}/release`, { as: 'driver' });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.status, 'available');
+    assert.equal(res.body.driver, null);
+
+    res = await call('POST', `/pickups/${pickup._id}/confirm`, { as: 'driver' });
+    assert.equal(res.status, 200, 'it can be taken again');
+    res = await call('POST', `/pickups/${pickup._id}/collect`, { as: 'driver' });
+    assert.equal(res.status, 200);
+    res = await call('POST', `/pickups/${pickup._id}/release`, { as: 'driver' });
+    assert.equal(res.status, 404, 'not once the food is collected');
+  });
 });

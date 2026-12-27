@@ -40,10 +40,24 @@ const pickupSchema = new mongoose.Schema(
     pickupLocation: { type: geoPointSchema, default: null },
     dropoffLocation: { type: geoPointSchema, default: null },
     driverLocation: { type: geoPointSchema, default: null },
+    // When driverLocation was last reported, so a stale position is not shown as live
+    driverLocationAt: { type: Date, default: null },
+    // Typed addresses, for directions when a map point is missing or approximate
+    pickupAddress: { type: String, default: "", trim: true },
+    dropoffAddress: { type: String, default: "", trim: true },
+    // True when the address could not be found and the map point is only a guess
+    pickupApproximate: { type: Boolean, default: false },
+    dropoffApproximate: { type: Boolean, default: false },
+    assignedAt: { type: Date, default: null },
+    collectedAt: { type: Date, default: null },
+    deliveredAt: { type: Date, default: null },
     expiresAt: { type: Date },
     status: {
       type: String,
-      enum: ["available", "in_transit", "completed", "cancelled"],
+      // available -> assigned (driver heading to the donor) -> in_transit
+      // (food collected, heading to the receiver) -> completed.
+      // expired: the food passed its expiry before it was delivered.
+      enum: ["available", "assigned", "in_transit", "completed", "cancelled", "expired"],
       default: "available",
       index: true,
     },

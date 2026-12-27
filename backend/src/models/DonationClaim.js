@@ -6,7 +6,8 @@ const DonationClaimSchema = new mongoose.Schema({
   claimedQuantity: { type: Number, required: true },
   status: { 
     type: String, 
-    enum: ['pending', 'approved', 'picked_up', 'delivered', 'cancelled'], 
+    // approved: a driver is heading to the donor; picked_up: food collected
+    enum: ['pending', 'approved', 'picked_up', 'delivered', 'cancelled', 'expired'], 
     default: 'pending' 
   },
   claimedAt: { type: Date, default: Date.now }

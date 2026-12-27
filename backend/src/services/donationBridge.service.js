@@ -104,12 +104,11 @@ async function createPickupForClaim({ donation, claim, donor, receiver }) {
   const itemLabel = donation.foodName;
   const recipientLabel = receiver?.orgName || 'Community receiver';
 
-  const pickupLoc =
-    (await resolveLocation(donation, donation.pickupAddress)) ||
-    defaultPickupLocation(donation.pickupAddress || donation._id);
-  const dropLoc =
-    (await resolveLocation(receiver, receiver?.pickupAddress)) ||
-    { lat: pickupLoc.lat + 0.01, lng: pickupLoc.lng - 0.008 };
+  // A guessed point is flagged, so drivers are told to go by the address instead
+  const foundPickup = await resolveLocation(donation, donation.pickupAddress);
+  const pickupLoc = foundPickup || defaultPickupLocation(donation.pickupAddress || donation._id);
+  const foundDrop = await resolveLocation(receiver, receiver?.pickupAddress);
+  const dropLoc = foundDrop || { lat: pickupLoc.lat + 0.01, lng: pickupLoc.lng - 0.008 };
 
   const distanceKm = haversineKm(pickupLoc, dropLoc) ?? 0;
 
@@ -127,7 +126,12 @@ async function createPickupForClaim({ donation, claim, donor, receiver }) {
     distanceKm,
     pickupLocation: pickupLoc,
     dropoffLocation: dropLoc,
-    driverLocation: pickupLoc,
+    pickupAddress: donation.pickupAddress || '',
+    dropoffAddress: receiver?.pickupAddress || '',
+    pickupApproximate: !foundPickup,
+    dropoffApproximate: !foundDrop,
+    // No driver yet: the driver's own position is reported once one accepts
+    driverLocation: null,
     // Same 25 km/h estimate the live location updates use
     etaMinutes: Math.max(1, Math.round((distanceKm / 25) * 60)),
     journey: [
@@ -143,6 +147,13 @@ async function createPickupForClaim({ donation, claim, donor, receiver }) {
         detail: 'Available on the Delivery board',
         timeLabel: '',
         status: 'active',
+        tone: 'blue',
+      },
+      {
+        title: 'Collect from donor',
+        detail: `Collect from ${donor?.businessName || 'the donor'}`,
+        timeLabel: '',
+        status: 'pending',
         tone: 'blue',
       },
       {
