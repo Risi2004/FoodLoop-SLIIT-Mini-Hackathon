@@ -18,9 +18,26 @@ async function loadAuthUser(req) {
   return User.findById(id);
 }
 
+// Units a donation can be listed in, and the ones that can only be whole numbers
+const UNITS = ['pieces', 'portions', 'kg', 'liters', 'boxes'];
+const WHOLE_UNITS = ['pieces', 'portions', 'boxes'];
+// Far above any real single donation; stops typos like 50000 kg
+const MAX_QUANTITY = 5000;
+
+/** An error message for a bad quantity in `unit`, or null when it is fine. */
+function quantityProblem(quantity, unit) {
+  if (!Number.isFinite(quantity) || quantity <= 0) return 'Quantity must be greater than zero';
+  if (quantity > MAX_QUANTITY) return `Quantity can't be more than ${MAX_QUANTITY}`;
+  if (WHOLE_UNITS.includes(unit) && !Number.isInteger(quantity)) {
+    return `Quantity in ${unit} must be a whole number`;
+  }
+  return null;
+}
+
 // Create a new donation (donor only). Drivers see it once a receiver claims it.
 exports.createDonation = async (req, res) => {
-  const { description, expiryDate, unit } = req.body || {};
+  const { description, expiryDate } = req.body || {};
+  const unit = String(req.body?.unit || 'pieces').trim().toLowerCase();
   const foodName = String(req.body?.foodName || '').trim();
   const pickupAddress = String(req.body?.pickupAddress || '').trim();
   const totalQuantity = Number(req.body?.totalQuantity);
@@ -32,8 +49,12 @@ exports.createDonation = async (req, res) => {
   if (!pickupAddress) {
     return res.status(400).json({ error: 'Pickup address is required' });
   }
-  if (!Number.isFinite(totalQuantity) || totalQuantity <= 0) {
-    return res.status(400).json({ error: 'Quantity must be greater than zero' });
+  if (!UNITS.includes(unit)) {
+    return res.status(400).json({ error: `Unit must be one of: ${UNITS.join(', ')}` });
+  }
+  const badQuantity = quantityProblem(totalQuantity, unit);
+  if (badQuantity) {
+    return res.status(400).json({ error: badQuantity });
   }
   if (normalizedExpiry < new Date()) {
     return res.status(400).json({ error: 'Expiry date cannot be in the past' });
@@ -71,14 +92,12 @@ exports.createDonation = async (req, res) => {
 // Get all active donations (receiver only)
 exports.getActiveDonations = async (req, res) => {
   try {
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-
+    // Hide anything already past its expiry, to the minute
     const donations = await Donation.find({
       status: 'active',
       remainingQuantity: { $gt: 0 },
       $or: [
-        { expiryDate: { $gte: startOfToday } },
+        { expiryDate: { $gt: new Date() } },
         { expiryDate: null },
       ],
     })
@@ -104,11 +123,28 @@ exports.claimDonation = async (req, res) => {
     const user = await loadAuthUser(req);
     const receiver = await ensureReceiverForUser(user);
 
+    // Read first so the reply can say exactly why a claim is refused
+    const now = new Date();
+    const donation = await Donation.findById(donationId).select('unit expiryDate status remainingQuantity');
+    if (!donation) {
+      return res.status(404).json({ error: 'This donation no longer exists' });
+    }
+    if (donation.expiryDate && donation.expiryDate <= now) {
+      return res.status(409).json({ error: 'This food has expired and can no longer be claimed' });
+    }
+    const badQuantity = quantityProblem(quantity, donation.unit || 'pieces');
+    if (badQuantity) {
+      return res.status(400).json({ error: badQuantity });
+    }
+
+    // The expiry and quantity are checked again here, atomically, so two
+    // receivers claiming the last portions at once can't both succeed
     const updatedDonation = await Donation.findOneAndUpdate(
       {
         _id: donationId,
         remainingQuantity: { $gte: quantity },
-        status: 'active'
+        status: 'active',
+        $or: [{ expiryDate: null }, { expiryDate: { $gt: now } }],
       },
       { $inc: { remainingQuantity: -quantity } },
       { new: true }
