@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
-import heroImg from '../../assets/hero-kitchen.webp'
+import heroImg from '../../assets/images/hero-kitchen-packing.webp'
 import './HeroSection.css'
 
 export default function HeroSection() {
@@ -31,7 +31,7 @@ export default function HeroSection() {
         <figure className="hero__media">
           <img
             src={heroImg}
-            alt="Kitchen staff packing fresh produce into crates for donation"
+            alt="Kitchen staff packing soup, noodles, salads and fried chicken into takeaway boxes and delivery bags"
             fetchPriority="high"
           />
         </figure>
