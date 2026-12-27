@@ -6,7 +6,7 @@ import FileUploadField from '../components/auth/FileUploadField'
 import authService from '../services/auth.service'
 import donorImg from '../assets/images/donor.webp'
 import receiverImg from '../assets/images/receiver.webp'
-import driverImg from '../assets/images/driver.webp'
+import driverImg from '../assets/images/role-driver.webp'
 import './SignupPage.css'
 
 const ROLES = {
@@ -50,7 +50,8 @@ const ROLES = {
     title: 'Volunteer as a driver',
     intro: 'Collect claimed food and deliver it, using the route map in the app.',
     image: driverImg,
-    imageAlt: 'A volunteer on a motorbike in city traffic',
+    imageAlt: 'A smiling driver in his van checking a parcel before a delivery',
+    imagePosition: '30% center',
     caption: 'Collect claimed food and deliver it nearby.',
     nameField: 'driverName',
     nameLabel: 'Full name',
