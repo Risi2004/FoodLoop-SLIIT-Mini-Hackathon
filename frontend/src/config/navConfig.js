@@ -1,4 +1,4 @@
-/** Navigation for each signed-in role. About and Contact live in the account menu and footer. */
+/** Navigation for each signed-in role. About sits last in the top nav; Contact lives in the account menu. */
 
 export const DRIVER_NAV = [
   { to: '/driver', label: 'Home', end: true },
@@ -18,19 +18,19 @@ export const RECEIVER_NAV = [
   { to: '/receiver/claims', label: 'My claims' },
 ]
 
-const INFO_LINKS = [
-  { to: '/about', label: 'About' },
-  { to: '/contact', label: 'Contact' },
-]
+const ABOUT_LINK = { to: '/about', label: 'About' }
+const CONTACT_LINK = { to: '/contact', label: 'Contact' }
 
-export const PUBLIC_FOOTER_LINKS = [{ to: '/', label: 'Home' }, ...INFO_LINKS]
+export const PUBLIC_FOOTER_LINKS = [{ to: '/', label: 'Home' }, ABOUT_LINK, CONTACT_LINK]
 
-function roleConfig(nav, extra) {
+function roleConfig(roleNav, extra) {
+  // The role's own pages first, then About
+  const nav = [...roleNav, ABOUT_LINK]
   return {
     ...extra,
     nav,
-    footerLinks: [...nav.map(({ to, label }) => ({ to, label })), ...INFO_LINKS],
-    infoLinks: INFO_LINKS,
+    footerLinks: [...nav.map(({ to, label }) => ({ to, label })), CONTACT_LINK],
+    infoLinks: [CONTACT_LINK],
   }
 }
 
