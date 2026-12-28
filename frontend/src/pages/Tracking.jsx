@@ -24,7 +24,7 @@ import {
 import TrackingMap from '../components/tracking/TrackingMap'
 import LiveJourney from '../components/tracking/LiveJourney'
 import { ageLabel, directionsUrl, distanceKm, fromPosition, isPoint } from '../utils/geo'
-import { formatKm, pickupStage } from '../utils/pickups'
+import { formatKm, pickupStage, loadLabel } from '../utils/pickups'
 import './Tracking.css'
 
 const VEHICLES = { scooter: 'Scooter', motorcycle: 'Motorcycle', car: 'Car', truck: 'Truck' }
@@ -404,7 +404,7 @@ export default function Tracking() {
                   <li>
                     <Package size={15} strokeWidth={1.7} aria-hidden="true" />
                     <span>
-                      {pickup.itemLabel} · {pickup.weightKg} kg
+                      {[pickup.itemLabel, loadLabel(pickup)].filter(Boolean).join(' · ')}
                     </span>
                   </li>
                   <li>

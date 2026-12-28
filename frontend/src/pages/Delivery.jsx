@@ -8,7 +8,7 @@ import DeliveryMap from '../components/delivery/DeliveryMap'
 import { confirmPickup, getAvailablePickups } from '../api/pickups'
 import { getMyDriver } from '../api/drivers'
 import { currentPosition } from '../utils/geo'
-import { minutesUntil } from '../utils/pickups'
+import { minutesUntil, loadLabel } from '../utils/pickups'
 import './Delivery.css'
 
 // Jobs within this distance of the driver count as "near you"
@@ -20,7 +20,7 @@ function mapPickup(pickup, now) {
     trackingId: pickup.trackingId,
     donorName: pickup.donorName,
     itemLabel: pickup.itemLabel,
-    weightKg: pickup.weightKg,
+    load: loadLabel(pickup),
     distanceKm: pickup.distanceKm,
     distanceFromYouKm: pickup.distanceFromYouKm ?? null,
     locationLabel: pickup.pickupAddress || pickup.locationLabel,

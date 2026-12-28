@@ -7,7 +7,7 @@ import { getMyDriver } from '../api/drivers'
 import { getAvailablePickups, getMyPickups } from '../api/pickups'
 import { useAuth } from '../context/AuthContext'
 import { displayNameOf } from '../utils/profile'
-import { formatKm, pickupStage } from '../utils/pickups'
+import { formatKm, pickupStage, loadLabel } from '../utils/pickups'
 import './Home.css'
 
 export default function Home() {
@@ -126,7 +126,7 @@ export default function Home() {
                     </span>
                     <h3 className="driver-current__name">{current.donorName}</h3>
                     <p className="ui-small">
-                      {current.itemLabel} · {current.weightKg} kg
+                      {[current.itemLabel, loadLabel(current)].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                   <span className="ui-small driver-current__id">{current.trackingId}</span>

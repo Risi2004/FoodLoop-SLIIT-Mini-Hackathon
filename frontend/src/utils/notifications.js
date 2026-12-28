@@ -7,6 +7,7 @@ import { getActiveDonations, getClaimsOnMyDonations, getMyClaims } from '../api/
 import axios from '../api/axiosInstance'
 import { getAvailablePickups, getMyPickups } from '../api/pickups'
 import { donationStatus, remainingOf } from './donations'
+import { loadLabel } from './pickups'
 
 const DAY = 24 * 60 * 60 * 1000
 // A local copy of each account's dismissed ids, so the list hides them before the server answers
@@ -137,7 +138,7 @@ async function driverItems() {
   const waiting = (available?.pickups || []).map((p) => ({
     id: `drv-wait-${p._id}`,
     title: `Pickup waiting: ${p.itemLabel}`,
-    body: `${p.weightKg} kg from ${p.donorName}${p.recipientLabel ? ` to ${p.recipientLabel}` : ''}.`,
+    body: `${loadLabel(p)} from ${p.donorName}${p.recipientLabel ? ` to ${p.recipientLabel}` : ''}.`,
     at: p.createdAt || p.updatedAt,
     to: '/delivery',
     tone: 'blue',

@@ -53,6 +53,8 @@ export default function NewDonation() {
     description: '',
     totalQuantity: 1,
     unit: 'pieces',
+    weightKg: '',
+    servings: '',
     pickupAddress: '',
     expiryDate: '',
     pickupFrom: '',
@@ -88,6 +90,12 @@ export default function NewDonation() {
       setError('Drop a pin on the pickup spot so drivers can find you.')
       return
     }
+    // Sold by the kilo, the quantity is the weight
+    const weight = form.unit === 'kg' ? Number(form.totalQuantity) : Number(form.weightKg)
+    if (!(weight > 0)) {
+      setError('Give the approximate total weight in kg. Drivers need it to know if it fits their vehicle.')
+      return
+    }
     const problem = timeProblem(form)
     if (problem) {
       setError(problem)
@@ -103,6 +111,8 @@ export default function NewDonation() {
         description: form.description.trim(),
         totalQuantity: Number(form.totalQuantity),
         unit: form.unit,
+        weightKg: weight,
+        ...(form.servings && { servings: Number(form.servings) }),
         pickupAddress: form.pickupAddress.trim(),
         location,
         expiryDate: toInstant(form.expiryDate),
@@ -195,6 +205,42 @@ export default function NewDonation() {
                       </option>
                     ))}
                   </select>
+                </label>
+              </div>
+
+              <div className="ui-form-row">
+                {form.unit !== 'kg' && (
+                  <label className="ui-field">
+                    <span className="ui-label">Total weight (kg)</span>
+                    <input
+                      className="ui-input"
+                      name="weightKg"
+                      type="number"
+                      min="0.1"
+                      step="0.1"
+                      inputMode="decimal"
+                      value={form.weightKg}
+                      onChange={handleChange}
+                      placeholder="e.g. 3"
+                      required
+                    />
+                    <span className="ui-hint">A rough guess is fine. Drivers use it to know if it fits.</span>
+                  </label>
+                )}
+                <label className="ui-field">
+                  <span className="ui-label">Feeds about (optional)</span>
+                  <input
+                    className="ui-input"
+                    name="servings"
+                    type="number"
+                    min="1"
+                    step="1"
+                    inputMode="numeric"
+                    value={form.servings}
+                    onChange={handleChange}
+                    placeholder="Number of people"
+                  />
+                  <span className="ui-hint">For ready meals. Leave empty for raw food or groceries.</span>
                 </label>
               </div>
             </section>

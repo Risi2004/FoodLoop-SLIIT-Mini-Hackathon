@@ -4,7 +4,7 @@ import { AlertCircle, ArrowLeft, Check, Printer, Share2 } from 'lucide-react'
 import EmptyState from '../components/ui/EmptyState'
 import { getTracking } from '../api/pickups'
 import authService from '../services/auth.service'
-import { formatKm } from '../utils/pickups'
+import { formatKm, loadLabel } from '../utils/pickups'
 import './DigitalReceipt.css'
 
 const VEHICLES = { scooter: 'Scooter', motorcycle: 'Motorcycle', car: 'Car', truck: 'Truck' }
@@ -20,12 +20,12 @@ function toReceipt(pickup) {
     donor: pickup.donorName,
     receiver: pickup.recipientLabel || 'Community receiver',
     driver: pickup.driver?.name || 'Volunteer driver',
-    item: `${pickup.itemLabel} · ${pickup.weightKg} kg`,
+    item: [pickup.itemLabel, loadLabel(pickup)].filter(Boolean).join(' · '),
     pickupAddress: pickup.locationLabel,
     vehicle,
     distanceKm: pickup.distanceKm,
-    // Same estimate the server uses for a driver's meals total: two meals per kg
-    meals: Math.max(1, Math.round((pickup.weightKg || 1) * 2)),
+    // The donor's own figure; older deliveries and raw food don't have one
+    meals: pickup.servings || null,
   }
 }
 
@@ -177,14 +177,14 @@ export default function DigitalReceipt() {
                 <strong>{receipt.distanceKm ? formatKm(receipt.distanceKm) : '—'}</strong>
               </div>
               <div>
-                <span>Meals (estimated)</span>
-                <strong>{receipt.meals}</strong>
+                <span>Feeds about</span>
+                <strong>{receipt.meals ? `${receipt.meals} people` : '—'}</strong>
               </div>
             </div>
 
             <p className="receipt__note">
-              Meals are estimated at two per kilogram. Thank you for keeping good food out of
-              landfill.
+              Amounts and servings are the donor’s own estimates. Thank you for keeping good food
+              out of landfill.
             </p>
           </article>
         )}

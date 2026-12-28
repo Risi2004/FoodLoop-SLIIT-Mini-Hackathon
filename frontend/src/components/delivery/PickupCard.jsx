@@ -7,7 +7,7 @@ export default function PickupCard({ pickup, selected, onSelect, onConfirm, conf
   const {
     donorName,
     itemLabel,
-    weightKg,
+    load,
     distanceKm,
     distanceFromYouKm,
     locationLabel,
@@ -38,7 +38,7 @@ export default function PickupCard({ pickup, selected, onSelect, onConfirm, conf
       <ul className="pickup-card__meta">
         <li>
           <Package size={14} strokeWidth={1.7} aria-hidden="true" />
-          {itemLabel} · {weightKg} kg
+          {[itemLabel, load].filter(Boolean).join(' · ')}
         </li>
         {locationLabel && (
           <li>

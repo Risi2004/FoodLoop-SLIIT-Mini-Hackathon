@@ -79,7 +79,7 @@ export default function MyPickups() {
           <div className="app-stat">
             <span className="app-stat__label">Meals delivered</span>
             <strong className="app-stat__value">{show(stats?.mealsSaved ?? 0)}</strong>
-            <span className="app-stat__note">Estimated from weight</span>
+            <span className="app-stat__note">From donors’ estimates</span>
           </div>
         </div>
 
