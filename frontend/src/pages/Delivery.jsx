@@ -95,8 +95,11 @@ export default function Delivery() {
       navigate(`/tracking/${confirmed?.trackingId || pickup.trackingId}`)
     } catch (err) {
       setError(err.message || 'We couldn’t assign this pickup to you. Try again.')
-      // Someone else took it, or it expired: drop it from the board
-      if (err.status === 409) setPickups((list) => list.filter((item) => item.id !== pickup.id))
+      // Someone else took it, or it expired: drop it from the board. A driver
+      // who is busy with another job can still take this one later.
+      if (err.status === 409 && err.details?.code !== 'BUSY') {
+        setPickups((list) => list.filter((item) => item.id !== pickup.id))
+      }
       setConfirmingId(null)
     }
   }
