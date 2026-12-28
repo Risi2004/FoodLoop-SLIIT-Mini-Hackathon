@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { AlertCircle, CheckCircle2, Minus, Plus } from 'lucide-react'
 import AppHead from '../../components/ui/AppHead'
 import { createDonation } from '../../api/donationApi'
+import LocationPicker from '../../components/location/LocationPicker'
+import { isPoint } from '../../utils/geo'
 import './NewDonation.css'
 
 const UNITS = ['pieces', 'portions', 'kg', 'liters', 'boxes']
@@ -13,11 +15,35 @@ const NEXT_STEPS = [
   'You can follow how much is left under My donations.',
 ]
 
-/** Today's date as YYYY-MM-DD in local time, for the date input's minimum. */
-function todayLocal() {
-  const d = new Date()
+// The server refuses food that won't stay safe this long: there'd be no time to deliver it
+const MIN_SHELF_MINUTES = 45
+
+/** A time as YYYY-MM-DDTHH:mm in local time, for datetime-local inputs. */
+function localInput(date) {
+  const d = new Date(date)
   d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
-  return d.toISOString().slice(0, 10)
+  return d.toISOString().slice(0, 16)
+}
+
+/** A datetime-local value as an ISO instant, or '' when empty. */
+function toInstant(value) {
+  return value ? new Date(value).toISOString() : ''
+}
+
+/** What's wrong with the times, if anything, in the donor's words. */
+function timeProblem({ expiryDate, pickupFrom, pickupUntil }) {
+  const now = Date.now()
+  const expiry = new Date(expiryDate).getTime()
+  if (!expiryDate || Number.isNaN(expiry)) return 'Say until when the food is safe to eat.'
+  if (expiry < now + MIN_SHELF_MINUTES * 60000) {
+    return `The food needs to stay safe for at least ${MIN_SHELF_MINUTES} minutes from now, or there's no time to deliver it.`
+  }
+  const until = pickupUntil ? new Date(pickupUntil).getTime() : expiry
+  const from = pickupFrom ? new Date(pickupFrom).getTime() : now
+  if (until > expiry) return 'The pickup window has to close before the food stops being safe.'
+  if (until <= now) return 'The pickup window has to close in the future.'
+  if (from >= until) return 'The pickup window has to open before it closes.'
+  return ''
 }
 
 export default function NewDonation() {
@@ -29,7 +55,12 @@ export default function NewDonation() {
     unit: 'pieces',
     pickupAddress: '',
     expiryDate: '',
+    pickupFrom: '',
+    pickupUntil: '',
   })
+  const [location, setLocation] = useState(null)
+  // Earliest time the pickers offer; the server re-checks the real minimum on submit
+  const [openedAt] = useState(() => localInput(Date.now()))
   const [confirmed, setConfirmed] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -53,6 +84,15 @@ export default function NewDonation() {
       setError('Please confirm the food is safe to donate before posting.')
       return
     }
+    if (!isPoint(location)) {
+      setError('Drop a pin on the pickup spot so drivers can find you.')
+      return
+    }
+    const problem = timeProblem(form)
+    if (problem) {
+      setError(problem)
+      return
+    }
 
     setSubmitting(true)
     setError('')
@@ -64,7 +104,10 @@ export default function NewDonation() {
         totalQuantity: Number(form.totalQuantity),
         unit: form.unit,
         pickupAddress: form.pickupAddress.trim(),
-        expiryDate: form.expiryDate,
+        location,
+        expiryDate: toInstant(form.expiryDate),
+        ...(form.pickupFrom && { pickupFrom: toInstant(form.pickupFrom) }),
+        ...(form.pickupUntil && { pickupUntil: toInstant(form.pickupUntil) }),
       })
       setPosted(true)
       setTimeout(() => navigate('/donor/donations'), 900)
@@ -159,6 +202,13 @@ export default function NewDonation() {
             <section className="app-panel ui-form-grid">
               <h2 className="app-panel__title">Pickup</h2>
 
+              <LocationPicker
+                label="Pickup spot"
+                value={location}
+                onChange={setLocation}
+                onAddress={(address) => setForm((prev) => ({ ...prev, pickupAddress: address }))}
+              />
+
               <label className="ui-field">
                 <span className="ui-label">Pickup address</span>
                 <textarea
@@ -170,22 +220,52 @@ export default function NewDonation() {
                   placeholder="Street, area and city"
                   required
                 />
-                <span className="ui-hint">Drivers use this to find you, so include the street and city.</span>
+                <span className="ui-hint">
+                  Filled in from the pin. Add a shop name, floor or gate so the driver knows where to go.
+                </span>
               </label>
 
-              <label className="ui-field new-donation__date">
-                <span className="ui-label">Good until</span>
+              <label className="ui-field">
+                <span className="ui-label">Safe to eat until</span>
                 <input
                   className="ui-input"
-                  type="date"
+                  type="datetime-local"
                   name="expiryDate"
-                  min={todayLocal()}
+                  min={openedAt}
                   value={form.expiryDate}
                   onChange={handleChange}
                   required
                 />
-                <span className="ui-hint">The last day it’s safe to eat.</span>
+                <span className="ui-hint">
+                  The date and time it stops being safe. Nobody can claim it once there isn’t time to deliver it.
+                </span>
               </label>
+
+              <div className="ui-form-row">
+                <label className="ui-field">
+                  <span className="ui-label">Ready from (optional)</span>
+                  <input
+                    className="ui-input"
+                    type="datetime-local"
+                    name="pickupFrom"
+                    value={form.pickupFrom}
+                    onChange={handleChange}
+                  />
+                  <span className="ui-hint">Leave empty if it’s ready now.</span>
+                </label>
+                <label className="ui-field">
+                  <span className="ui-label">Collect by (optional)</span>
+                  <input
+                    className="ui-input"
+                    type="datetime-local"
+                    name="pickupUntil"
+                    max={form.expiryDate || undefined}
+                    value={form.pickupUntil}
+                    onChange={handleChange}
+                  />
+                  <span className="ui-hint">When you close, for example. Defaults to the safe-until time.</span>
+                </label>
+              </div>
             </section>
 
             <div className="new-donation__submit">
