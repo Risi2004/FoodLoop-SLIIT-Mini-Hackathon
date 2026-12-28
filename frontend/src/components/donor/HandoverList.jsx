@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { getClaimsOnMyDonations } from '../../api/donationApi'
 import HandoverCode from '../ui/HandoverCode'
 import './HandoverList.css'
@@ -42,7 +43,15 @@ export default function HandoverList({ refreshKey = 0 }) {
                 {claim.deliveryStatus === 'assigned' ? 'Driver on the way' : 'Waiting for a driver'}
               </span>
             </div>
-            <p className="ui-small">For {claim.receiverName}</p>
+            <p className="ui-small">
+              For {claim.receiverName}
+              {claim.deliveryStatus === 'assigned' && claim.trackingId && (
+                <>
+                  {' · '}
+                  <Link to={`/follow/${claim.trackingId}`}>Follow the driver</Link>
+                </>
+              )}
+            </p>
             <HandoverCode code={claim.handoverCode}>
               Give the food only to a driver who tells you this code.
             </HandoverCode>

@@ -158,6 +158,11 @@ export default function MyClaims() {
                             {cancelling === claim._id ? 'Cancelling…' : 'Cancel claim'}
                           </button>
                         )}
+                        {claim.trackingId && ['approved', 'picked_up'].includes(claim.status) && (
+                          <Link to={`/follow/${claim.trackingId}`} className="app-panel__link">
+                            Follow delivery
+                          </Link>
+                        )}
                         {claim.trackingId && status.key === 'delivered' && (
                           <Link to={`/receipt/${claim.trackingId}`} className="app-panel__link">
                             View receipt

@@ -9,6 +9,9 @@ const BADGES = {
   done: { label: 'Delivered', live: false },
   expired: { label: 'Expired', live: false },
   cancelled: { label: 'Called off', live: false },
+  // For the receiver or donor watching the driver
+  following: { label: 'Driver’s live position', live: true },
+  nosignal: { label: 'Waiting for the driver’s position', live: false },
 }
 
 /**
@@ -19,7 +22,13 @@ const BADGES = {
  * the current leg's route starts; it stays put while the driver moves, so the
  * road route is not fetched again on every GPS fix.
  */
-export default function TrackingMap({ pickup = null, driver = null, routeFrom = null, mode = 'waiting' }) {
+export default function TrackingMap({
+  pickup = null,
+  driver = null,
+  routeFrom = null,
+  mode = 'waiting',
+  viewer = 'driver',
+}) {
   const toPickup = pickup?.status === 'assigned'
   const finished = ['completed', 'expired', 'cancelled'].includes(pickup?.status)
   const pickupPoint = isPoint(pickup?.pickupLocation) ? pickup.pickupLocation : null
@@ -34,7 +43,7 @@ export default function TrackingMap({ pickup = null, driver = null, routeFrom = 
     if (pickupPoint && finished) points.push({ ...pickupPoint, label: 'Pickup' })
     if (dropoffPoint) points.push({ ...dropoffPoint, label: 'Drop-off: deliver here' })
   }
-  if (driver && !finished) points.push({ ...driver, label: 'Driver (you)' })
+  if (driver && !finished) points.push({ ...driver, label: viewer === 'driver' ? 'Driver (you)' : 'Driver' })
 
   // You -> next stop while driving; donor -> receiver once it's over, or when
   // GPS is off and the leg can only be drawn from the pickup.

@@ -22,6 +22,7 @@ const Profile = lazy(() => import('./pages/Profile'))
 const EditProfile = lazy(() => import('./pages/EditProfile'))
 const Notifications = lazy(() => import('./pages/Notifications'))
 const Tracking = lazy(() => import('./pages/Tracking'))
+const FollowDelivery = lazy(() => import('./pages/FollowDelivery'))
 
 const DonorHome = lazy(() => import('./pages/donor/DonorHome'))
 const NewDonation = lazy(() => import('./pages/donor/NewDonation'))
@@ -85,6 +86,12 @@ function App() {
                 <Route element={<SmartLayout />}>
                   <Route path="/admin" element={<AdminDashboard />} />
                   <Route path="/admin/users" element={<UserManagement />} />
+                </Route>
+              </Route>
+
+              <Route element={<RoleOutlet allow={['DONOR', 'RECEIVER']} />}>
+                <Route element={<SmartLayout />}>
+                  <Route path="/follow/:trackingId" element={<FollowDelivery />} />
                 </Route>
               </Route>
 

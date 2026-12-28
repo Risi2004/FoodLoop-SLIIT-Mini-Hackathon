@@ -9,6 +9,7 @@ import {
   MapPin,
   Navigation,
   Package,
+  Phone,
   Truck,
   Undo2,
 } from 'lucide-react'
@@ -197,6 +198,7 @@ export default function Tracking() {
   const targetAddress = toPickup ? pickup?.pickupAddress || pickup?.locationLabel : pickup?.dropoffAddress
   const targetName = toPickup ? pickup?.donorName : pickup?.recipientLabel || 'the receiver'
   const directions = active ? directionsUrl(target, targetAddress, targetApprox) : null
+  const targetPhone = active ? (toPickup ? pickup?.contacts?.donor : pickup?.contacts?.receiver) : null
 
   // Only a real position gives a real distance; on the way to the donor the
   // server's figure is the donor-to-receiver trip until the driver is located
@@ -292,6 +294,16 @@ export default function Tracking() {
                       >
                         <ExternalLink size={15} strokeWidth={1.8} />
                         Directions in Google Maps
+                      </a>
+                    )}
+
+                    {targetPhone && (
+                      <a
+                        href={`tel:${targetPhone.replace(/[^\d+]/g, '')}`}
+                        className="ui-btn ui-btn--outline ui-btn--block"
+                      >
+                        <Phone size={15} strokeWidth={1.8} />
+                        Call {targetName}
                       </a>
                     )}
 
