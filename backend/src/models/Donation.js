@@ -10,7 +10,11 @@ const DonationSchema = new mongoose.Schema({
   pickupAddress: { type: String, required: true },
   // Geocoded from pickupAddress; absent when the address could not be resolved
   location: { lat: Number, lng: Number },
+  // When the food stops being safe to eat (a date and time)
   expiryDate: Date,
+  // When the donor can hand it over; pickupUntil is never after expiryDate
+  pickupFrom: Date,
+  pickupUntil: Date,
   status: { 
     type: String, 
     enum: ['active', 'fulfilled', 'expired'], 

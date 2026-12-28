@@ -3,6 +3,7 @@ const Driver = require("../models/Driver");
 const DonationClaim = require("../models/DonationClaim");
 const ApiError = require("../utils/ApiError");
 const { haversineKm } = require("../utils/geo");
+const { checkDriverWindow } = require("./deliveryWindow.service");
 
 /**
  * A delivery moves through these stages:
@@ -74,7 +75,13 @@ function buildJourney(pickup, driverName) {
   if (stage === "expired") {
     return [
       step("Donation claimed", `${pickup.itemLabel} claimed by ${recipient}`, pickup.createdAt, "done"),
-      step("Expired", `The food passed its expiry (${expiryText(pickup.expiresAt)}) before delivery`, pickup.updatedAt || new Date(), "done", { tone: "red", badge: "Expired" }),
+      step(
+        "Closed",
+        pickup.closedReason || `The food passed its expiry (${expiryText(pickup.expiresAt)}) before delivery`,
+        pickup.updatedAt || new Date(),
+        "done",
+        { tone: "red", badge: "Expired" }
+      ),
     ];
   }
 
@@ -112,17 +119,34 @@ function buildJourney(pickup, driverName) {
  */
 async function expireStalePickups(now = new Date()) {
   const stale = await Pickup.find({
-    status: { $in: ["available", ...ACTIVE_STATUSES] },
-    expiresAt: { $ne: null, $lte: now },
+    $or: [
+      // Food that went off before it was delivered
+      { status: { $in: ["available", ...ACTIVE_STATUSES] }, expiresAt: { $ne: null, $lte: now } },
+      // Food nobody collected before the donor's pickup window closed
+      { status: { $in: ["available", "assigned"] }, pickupUntil: { $ne: null, $lte: now } },
+    ],
   });
   for (const pickup of stale) {
+    const missedPickup = pickup.pickupUntil && pickup.pickupUntil <= now && !(pickup.expiresAt <= now);
     pickup.status = "expired";
     pickup.etaMinutes = 0;
+    pickup.closedReason = missedPickup
+      ? `Nobody collected it before pickup closed at ${expiryText(pickup.pickupUntil)}`
+      : `The food passed its expiry (${expiryText(pickup.expiresAt)}) before delivery`;
     pickup.journey = buildJourney(pickup);
     await pickup.save();
     await syncClaimStatus(pickup, "expired");
   }
   return stale.length;
+}
+
+function windowOf(pickup) {
+  return {
+    pickupFrom: pickup.pickupFrom,
+    pickupUntil: pickup.pickupUntil,
+    expiresAt: pickup.expiresAt,
+    receiveUntil: pickup.receiveUntil,
+  };
 }
 
 /** Throw a 409 the app turns into "You're 2.4 km away. Continue anyway?". */
@@ -167,6 +191,16 @@ async function getAvailablePickups(near = null) {
     // Nearest first, so a driver sees the jobs around them
     for (const pickup of pickups) {
       pickup.distanceFromYouKm = haversineKm(origin, pickup.pickupLocation);
+      // Can this driver get to the donor, then the receiver, in time?
+      const verdict = checkDriverWindow(
+        windowOf(pickup),
+        origin,
+        pickup.pickupLocation,
+        pickup.dropoffLocation,
+        now
+      );
+      pickup.reachable = verdict.ok;
+      if (!verdict.ok) pickup.unreachableReason = verdict.reason;
     }
     pickups.sort(
       (a, b) => (a.distanceFromYouKm ?? Infinity) - (b.distanceFromYouKm ?? Infinity)
@@ -229,6 +263,7 @@ async function loadOwnPickup(pickupId, driverId, statuses) {
 async function refuseExpired(pickup, action) {
   pickup.status = "expired";
   pickup.etaMinutes = 0;
+  pickup.closedReason = `The food passed its expiry (${expiryText(pickup.expiresAt)}) before delivery`;
   pickup.journey = buildJourney(pickup);
   await pickup.save();
   await syncClaimStatus(pickup, "expired");
@@ -263,6 +298,19 @@ async function confirmPickup(pickupId, driverId, location = null) {
 
   const here = readLocation(location);
   const toDonorKm = here ? haversineKm(here, current.pickupLocation) : null;
+  if (here) {
+    const verdict = checkDriverWindow(
+      windowOf(current),
+      here,
+      current.pickupLocation,
+      current.dropoffLocation
+    );
+    if (!verdict.ok) {
+      const error = new ApiError(409, `From where you are, ${verdict.reason.charAt(0).toLowerCase()}${verdict.reason.slice(1)}`);
+      error.details = { code: verdict.code };
+      throw error;
+    }
+  }
 
   // Only one driver can win: the update only matches while still available
   const pickup = await Pickup.findOneAndUpdate(
@@ -311,6 +359,12 @@ async function collectPickup(pickupId, driverId, { location = null, force = fals
   const pickup = await loadOwnPickup(pickupId, driverId, ["assigned"]);
   if (isExpired(pickup)) {
     await refuseExpired(pickup, "collected");
+  }
+
+  if (!force && pickup.pickupFrom && pickup.pickupFrom > new Date()) {
+    const error = new ApiError(409, `The donor said pickup starts at ${expiryText(pickup.pickupFrom)}.`);
+    error.details = { code: "TOO_EARLY" };
+    throw error;
   }
 
   const here = readLocation(location);
@@ -370,6 +424,15 @@ async function completePickup(pickupId, driverId, { location = null, force = fal
   const pickup = await loadOwnPickup(pickupId, driverId, ["in_transit"]);
   if (isExpired(pickup)) {
     await refuseExpired(pickup, "handed over");
+  }
+
+  if (!force && pickup.receiveUntil && pickup.receiveUntil < new Date()) {
+    const error = new ApiError(
+      409,
+      `The receiver said they could take it in until ${expiryText(pickup.receiveUntil)}. Check with them first.`
+    );
+    error.details = { code: "TOO_LATE" };
+    throw error;
   }
 
   const here = readLocation(location);

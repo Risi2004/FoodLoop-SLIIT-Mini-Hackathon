@@ -52,6 +52,13 @@ const pickupSchema = new mongoose.Schema(
     collectedAt: { type: Date, default: null },
     deliveredAt: { type: Date, default: null },
     expiresAt: { type: Date },
+    // Copied from the donation and claim: when the food can be collected and
+    // the latest the receiver can take it in
+    pickupFrom: { type: Date, default: null },
+    pickupUntil: { type: Date, default: null },
+    receiveUntil: { type: Date, default: null },
+    // Why a delivery ended without being delivered, for the people involved
+    closedReason: { type: String, default: "", trim: true },
     status: {
       type: String,
       // available -> assigned (driver heading to the donor) -> in_transit

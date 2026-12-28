@@ -10,6 +10,11 @@ const DonationClaimSchema = new mongoose.Schema({
     enum: ['pending', 'approved', 'picked_up', 'delivered', 'cancelled', 'expired'], 
     default: 'pending' 
   },
+  // Where this claim should be delivered, chosen when claiming
+  dropoffLocation: { lat: Number, lng: Number },
+  dropoffAddress: String,
+  // The latest the receiver can take the food in (optional)
+  receiveUntil: Date,
   claimedAt: { type: Date, default: Date.now }
 });
 

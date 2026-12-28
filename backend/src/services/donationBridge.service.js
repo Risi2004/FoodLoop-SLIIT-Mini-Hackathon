@@ -12,9 +12,15 @@ function normalizeExpiryDate(expiryDate) {
     return fallback;
   }
 
+  // Already a date and time (a stored value, or an ISO string with a time): keep it exactly
+  if (expiryDate instanceof Date) return new Date(expiryDate.getTime());
   const raw = String(expiryDate).trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
     return new Date(`${raw}T23:59:59.999+05:30`);
+  }
+  if (raw.includes('T')) {
+    const exact = new Date(raw);
+    if (!Number.isNaN(exact.getTime())) return exact;
   }
 
   const parsed = new Date(expiryDate);
@@ -107,7 +113,10 @@ async function createPickupForClaim({ donation, claim, donor, receiver }) {
   // A guessed point is flagged, so drivers are told to go by the address instead
   const foundPickup = await resolveLocation(donation, donation.pickupAddress);
   const pickupLoc = foundPickup || defaultPickupLocation(donation.pickupAddress || donation._id);
-  const foundDrop = await resolveLocation(receiver, receiver?.pickupAddress);
+  // The drop-off chosen in the claim wins over the receiver's saved address
+  const dropoffAddress = claim.dropoffAddress || receiver?.pickupAddress || '';
+  const foundDrop =
+    toPoint(claim.dropoffLocation) || (await resolveLocation(receiver, receiver?.pickupAddress));
   const dropLoc = foundDrop || { lat: pickupLoc.lat + 0.01, lng: pickupLoc.lng - 0.008 };
 
   const distanceKm = haversineKm(pickupLoc, dropLoc) ?? 0;
@@ -122,12 +131,15 @@ async function createPickupForClaim({ donation, claim, donor, receiver }) {
     locationLabel: donation.pickupAddress || 'Pickup location TBC',
     recipientLabel,
     expiresAt: normalizeExpiryDate(donation.expiryDate),
+    pickupFrom: donation.pickupFrom || null,
+    pickupUntil: donation.pickupUntil || null,
+    receiveUntil: claim.receiveUntil || null,
     status: 'available',
     distanceKm,
     pickupLocation: pickupLoc,
     dropoffLocation: dropLoc,
     pickupAddress: donation.pickupAddress || '',
-    dropoffAddress: receiver?.pickupAddress || '',
+    dropoffAddress,
     pickupApproximate: !foundPickup,
     dropoffApproximate: !foundDrop,
     // No driver yet: the driver's own position is reported once one accepts

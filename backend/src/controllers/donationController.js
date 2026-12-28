@@ -11,6 +11,33 @@ const {
   createPickupForClaim,
 } = require('../services/donationBridge.service');
 const { geocodeAddress } = require('../services/geocode.service');
+const { checkClaimWindow, checkWindow } = require('../services/deliveryWindow.service');
+
+/** A Date from an ISO string or date, or null when absent; NaN date when invalid. */
+function parseDate(value) {
+  if (value == null || value === '') return null;
+  return new Date(value);
+}
+
+const isBadDate = (d) => d != null && Number.isNaN(d.getTime());
+
+/** { lat, lng } from user input, or null when absent. Throws on a bad point. */
+function parsePoint(value, label) {
+  if (value == null || value.lat == null || value.lng == null) return null;
+  const lat = Number(value.lat);
+  const lng = Number(value.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    const error = new Error(`${label} is not a valid map point`);
+    error.statusCode = 400;
+    throw error;
+  }
+  return { lat, lng };
+}
+
+const hasPoint = (p) => Number.isFinite(p?.lat) && Number.isFinite(p?.lng);
+
+// Food must be safe for at least this long after posting to be worth listing
+const MIN_SHELF_MINUTES = 45;
 
 async function loadAuthUser(req) {
   if (req.user?._id && req.user.email) return req.user;
@@ -36,37 +63,56 @@ function quantityProblem(quantity, unit) {
 
 // Create a new donation (donor only). Drivers see it once a receiver claims it.
 exports.createDonation = async (req, res) => {
-  const { description, expiryDate } = req.body || {};
+  const { description } = req.body || {};
   const unit = String(req.body?.unit || 'pieces').trim().toLowerCase();
   const foodName = String(req.body?.foodName || '').trim();
   const pickupAddress = String(req.body?.pickupAddress || '').trim();
   const totalQuantity = Number(req.body?.totalQuantity);
-  const normalizedExpiry = normalizeExpiryDate(expiryDate);
-
-  if (!foodName) {
-    return res.status(400).json({ error: 'Food name is required' });
-  }
-  if (!pickupAddress) {
-    return res.status(400).json({ error: 'Pickup address is required' });
-  }
-  if (!UNITS.includes(unit)) {
-    return res.status(400).json({ error: `Unit must be one of: ${UNITS.join(', ')}` });
-  }
-  const badQuantity = quantityProblem(totalQuantity, unit);
-  if (badQuantity) {
-    return res.status(400).json({ error: badQuantity });
-  }
-  if (normalizedExpiry < new Date()) {
-    return res.status(400).json({ error: 'Expiry date cannot be in the past' });
-  }
 
   try {
+    if (!foodName) {
+      return res.status(400).json({ error: 'Food name is required' });
+    }
+    if (!pickupAddress) {
+      return res.status(400).json({ error: 'Pickup address is required' });
+    }
+    if (!UNITS.includes(unit)) {
+      return res.status(400).json({ error: `Unit must be one of: ${UNITS.join(', ')}` });
+    }
+    const badQuantity = quantityProblem(totalQuantity, unit);
+    if (badQuantity) {
+      return res.status(400).json({ error: badQuantity });
+    }
+
+    // Expiry is a date and time; a bare date still means the end of that day
+    const now = new Date();
+    const expiryDate = normalizeExpiryDate(req.body?.expiryDate);
+    const pickupFrom = parseDate(req.body?.pickupFrom) || now;
+    const pickupUntil = parseDate(req.body?.pickupUntil) || expiryDate;
+    if ([expiryDate, pickupFrom, pickupUntil].some(isBadDate)) {
+      return res.status(400).json({ error: 'One of the dates or times is not valid' });
+    }
+    if (expiryDate.getTime() < now.getTime() + MIN_SHELF_MINUTES * 60000) {
+      return res.status(400).json({
+        error: `The food must stay safe for at least ${MIN_SHELF_MINUTES} minutes from now, or there's no time to deliver it`,
+      });
+    }
+    if (pickupUntil > expiryDate) {
+      return res.status(400).json({ error: "Pickup can't end after the food expires" });
+    }
+    if (pickupUntil <= now) {
+      return res.status(400).json({ error: 'The pickup window has already ended' });
+    }
+    if (pickupFrom >= pickupUntil) {
+      return res.status(400).json({ error: 'Pickup must start before it ends' });
+    }
+
     const user = await loadAuthUser(req);
     const donor = await ensureDonorForUser(user);
 
-    // Resolved up front so a later claim does not wait on the geocoder.
-    // null (address not found / geocoder down) is fine: it is retried at claim time.
-    const location = await geocodeAddress(pickupAddress);
+    // A pin the donor placed on the map beats a geocoded guess from the text
+    const location =
+      parsePoint(req.body?.location, 'Pickup location') || (await geocodeAddress(pickupAddress));
 
     const donation = new Donation({
       donorId: donor._id,
@@ -76,7 +122,9 @@ exports.createDonation = async (req, res) => {
       description,
       pickupAddress,
       ...(location ? { location } : {}),
-      expiryDate: normalizedExpiry,
+      expiryDate,
+      pickupFrom,
+      pickupUntil,
       unit
     });
     await donation.save();
@@ -92,13 +140,14 @@ exports.createDonation = async (req, res) => {
 // Get all active donations (receiver only)
 exports.getActiveDonations = async (req, res) => {
   try {
-    // Hide anything already past its expiry, to the minute
+    // Hide anything past its expiry or its pickup window, to the minute
+    const now = new Date();
     const donations = await Donation.find({
       status: 'active',
       remainingQuantity: { $gt: 0 },
-      $or: [
-        { expiryDate: { $gt: new Date() } },
-        { expiryDate: null },
+      $and: [
+        { $or: [{ expiryDate: { $gt: now } }, { expiryDate: null }] },
+        { $or: [{ pickupUntil: { $gt: now } }, { pickupUntil: null }] },
       ],
     })
       .populate('donorId', 'businessName kitchenAddress contactPhone')
@@ -110,7 +159,8 @@ exports.getActiveDonations = async (req, res) => {
   }
 };
 
-// Claim a donation (receiver only) + create the delivery Pickup for this claim
+// Claim a donation (receiver only) + create the delivery Pickup for this claim.
+// Body: { quantity, dropoff?: { lat, lng, address }, receiveUntil? }
 exports.claimDonation = async (req, res) => {
   const quantity = Number(req.body?.quantity);
   const donationId = req.params.id;
@@ -125,19 +175,58 @@ exports.claimDonation = async (req, res) => {
 
     // Read first so the reply can say exactly why a claim is refused
     const now = new Date();
-    const donation = await Donation.findById(donationId).select('unit expiryDate status remainingQuantity');
+    const donation = await Donation.findById(donationId);
     if (!donation) {
       return res.status(404).json({ error: 'This donation no longer exists' });
     }
+    if (donation.status !== 'active' || donation.remainingQuantity <= 0) {
+      return res.status(409).json({ error: 'This donation is no longer available' });
+    }
     if (donation.expiryDate && donation.expiryDate <= now) {
       return res.status(409).json({ error: 'This food has expired and can no longer be claimed' });
+    }
+    if (donation.pickupUntil && donation.pickupUntil <= now) {
+      return res.status(409).json({ error: 'The pickup time for this food has ended' });
     }
     const badQuantity = quantityProblem(quantity, donation.unit || 'pieces');
     if (badQuantity) {
       return res.status(400).json({ error: badQuantity });
     }
 
-    // The expiry and quantity are checked again here, atomically, so two
+    // Where to deliver: the point chosen in the claim dialog, else the receiver's saved one
+    const dropoffAddress =
+      String(req.body?.dropoff?.address || '').trim() || receiver.pickupAddress || '';
+    const chosen = parsePoint(req.body?.dropoff, 'Drop-off location');
+    const dropoffLocation =
+      chosen ||
+      (hasPoint(receiver.location) ? { lat: receiver.location.lat, lng: receiver.location.lng } : null) ||
+      (await geocodeAddress(dropoffAddress));
+
+    const receiveUntil = parseDate(req.body?.receiveUntil);
+    if (isBadDate(receiveUntil)) {
+      return res.status(400).json({ error: 'The "receive until" time is not valid' });
+    }
+    if (receiveUntil && receiveUntil <= now) {
+      return res.status(400).json({ error: 'The "receive until" time has already passed' });
+    }
+
+    // Refuse claims that can't reach the receiver in time, before taking any stock
+    const pickupPoint = hasPoint(donation.location) ? donation.location : await geocodeAddress(donation.pickupAddress);
+    const window = {
+      pickupFrom: donation.pickupFrom,
+      pickupUntil: donation.pickupUntil,
+      expiresAt: donation.expiryDate,
+      receiveUntil,
+    };
+    const verdict =
+      pickupPoint && dropoffLocation
+        ? await checkClaimWindow(window, pickupPoint, dropoffLocation, now)
+        : checkWindow(window, { driveMinutes: 20 }, now);
+    if (!verdict.ok) {
+      return res.status(409).json({ error: verdict.reason, details: { code: verdict.code } });
+    }
+
+    // Quantity, status and expiry are checked again here, atomically, so two
     // receivers claiming the last portions at once can't both succeed
     const updatedDonation = await Donation.findOneAndUpdate(
       {
@@ -163,7 +252,10 @@ exports.claimDonation = async (req, res) => {
         donationId: donationId,
         receiverId: receiver._id,
         claimedQuantity: quantity,
-        status: 'pending'
+        status: 'pending',
+        ...(dropoffLocation ? { dropoffLocation } : {}),
+        dropoffAddress,
+        ...(receiveUntil ? { receiveUntil } : {}),
       });
 
       const donor = await Donor.findById(updatedDonation.donorId);
