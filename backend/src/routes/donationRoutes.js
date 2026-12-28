@@ -9,6 +9,8 @@ const {
   getDonorClaims,
   getReceiverClaims,
   getReceiverDropoff,
+  withdrawDonation,
+  cancelClaim,
 } = require('../controllers/donationController');
 
 // ----- Routes -----
@@ -21,6 +23,12 @@ router.get('/mine', auth, verifyDonor, getDonorDonations);
 
 // Donor: claims made on their donations
 router.get('/mine/claims', auth, verifyDonor, getDonorClaims);
+
+// Donor: take a donation down
+router.post('/:id/withdraw', auth, verifyDonor, withdrawDonation);
+
+// Receiver: cancel a claim before the food is collected
+router.post('/claims/:id/cancel', auth, verifyReceiver, cancelClaim);
 
 // Receiver: the claims they have made
 router.get('/claims/mine', auth, verifyReceiver, getReceiverClaims);

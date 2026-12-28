@@ -445,4 +445,110 @@ test.describe('API', { skip }, () => {
     res = await call('POST', `/pickups/${pickup._id}/release`, { as: 'driver' });
     assert.equal(res.status, 404, 'not once the food is collected');
   });
+  // ---------- Calling things off ----------
+
+  /** Finish whatever earlier tests left the driver holding, since drivers get one job at a time. */
+  async function freeDriver() {
+    const Pickup = require('../src/models/Pickup');
+    await Pickup.updateMany({ status: { $in: ['assigned', 'in_transit'] } }, { status: 'completed' });
+  }
+
+  test('a driver takes one job at a time, and a quiet driver loses the job', async () => {
+    await freeDriver();
+    const Pickup = require('../src/models/Pickup');
+    const DonationClaim = require('../src/models/DonationClaim');
+    const first = await claimedPickup('Hoppers');
+    const second = await claimedPickup('Lamprais');
+
+    let res = await call('POST', `/pickups/${first._id}/confirm`, { as: 'driver' });
+    assert.equal(res.status, 200);
+    res = await call('POST', `/pickups/${second._id}/confirm`, { as: 'driver' });
+    assert.equal(res.status, 409);
+    assert.equal(res.body.details.code, 'BUSY');
+
+    // Accepted an hour ago, no position for 20 minutes: back on the board
+    await Pickup.updateOne(
+      { _id: first._id },
+      { assignedAt: new Date(Date.now() - 60 * 60000), driverLocationAt: new Date(Date.now() - 20 * 60000) }
+    );
+    res = await call('GET', '/pickups/available', { as: 'driver' });
+    assert.ok(res.body.pickups.some((p) => p._id === String(first._id)), 'released');
+    assert.equal((await DonationClaim.findById(first.claimId)).status, 'pending');
+
+    // A driver still sending positions keeps the job, however long it takes
+    res = await call('POST', `/pickups/${second._id}/confirm`, { as: 'driver' });
+    assert.equal(res.status, 200, 'free again');
+    await Pickup.updateOne(
+      { _id: second._id },
+      { assignedAt: new Date(Date.now() - 60 * 60000), driverLocationAt: new Date(Date.now() - 2 * 60000) }
+    );
+    res = await call('GET', '/pickups/available', { as: 'driver' });
+    assert.ok(!res.body.pickups.some((p) => p._id === String(second._id)), 'kept');
+    res = await call('POST', `/pickups/${second._id}/release`, { as: 'driver' });
+    assert.equal(res.status, 200);
+  });
+
+  test('a receiver can cancel before collection and the food goes back on the listing', async () => {
+    await freeDriver();
+    const Donation = require('../src/models/Donation');
+    const Pickup = require('../src/models/Pickup');
+    const pickup = await claimedPickup('Pittu');
+    assert.equal((await Donation.findById(pickup.donationId)).remainingQuantity, 6);
+
+    let res = await call('POST', `/donations/claims/${pickup.claimId}/cancel`, { as: 'donor' });
+    assert.equal(res.status, 403, 'only receivers');
+    res = await call('POST', `/donations/claims/${pickup.claimId}/cancel`, { as: 'receiver' });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.returnedToListing, true);
+    assert.equal((await Donation.findById(pickup.donationId)).remainingQuantity, 10);
+    const closed = await Pickup.findById(pickup._id);
+    assert.equal(closed.status, 'cancelled');
+    assert.match(closed.closedReason, /receiver cancelled/);
+    res = await call('POST', `/pickups/${pickup._id}/confirm`, { as: 'driver' });
+    assert.equal(res.status, 409, 'no longer on the board');
+
+    // Once the driver has the food, it can't be cancelled
+    const moving = await claimedPickup('Kiribath');
+    await call('POST', `/pickups/${moving._id}/confirm`, { as: 'driver' });
+    res = await call('POST', `/pickups/${moving._id}/collect`, { as: 'driver' });
+    assert.equal(res.status, 200);
+    res = await call('POST', `/donations/claims/${moving.claimId}/cancel`, { as: 'receiver' });
+    assert.equal(res.status, 409);
+    res = await call('POST', `/pickups/${moving._id}/complete`, { as: 'driver' });
+    assert.equal(res.status, 200);
+  });
+
+  test('a donor can withdraw a donation; uncollected deliveries are called off', async () => {
+    await freeDriver();
+    const Donation = require('../src/models/Donation');
+    const Pickup = require('../src/models/Pickup');
+    const DonationClaim = require('../src/models/DonationClaim');
+    const pickup = await claimedPickup('Wade');
+    let res = await call('POST', `/pickups/${pickup._id}/confirm`, { as: 'driver' });
+    assert.equal(res.status, 200);
+
+    res = await call('POST', `/donations/${pickup.donationId}/withdraw`, { as: 'receiver' });
+    assert.equal(res.status, 403);
+    res = await call('POST', `/donations/${pickup.donationId}/withdraw`, { as: 'donor' });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.cancelledDeliveries, 1);
+    assert.equal((await Donation.findById(pickup.donationId)).status, 'withdrawn');
+    assert.equal((await Pickup.findById(pickup._id)).status, 'cancelled');
+    assert.equal((await DonationClaim.findById(pickup.claimId)).status, 'cancelled');
+
+    // Gone from Find food, can't be claimed, can't be withdrawn twice
+    res = await call('GET', '/donations', { as: 'receiver' });
+    assert.ok(!res.body.some((d) => d._id === String(pickup.donationId)));
+    res = await call('PUT', `/donations/${pickup.donationId}/claim`, { as: 'receiver', body: { quantity: 1 } });
+    assert.equal(res.status, 409);
+    res = await call('POST', `/donations/${pickup.donationId}/withdraw`, { as: 'donor' });
+    assert.equal(res.status, 409);
+
+    // The driver is free for another job
+    const next = await claimedPickup('Roti');
+    res = await call('POST', `/pickups/${next._id}/confirm`, { as: 'driver' });
+    assert.equal(res.status, 200);
+    res = await call('POST', `/pickups/${next._id}/release`, { as: 'driver' });
+    assert.equal(res.status, 200);
+  });
 });

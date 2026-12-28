@@ -439,3 +439,101 @@ exports.getDonorClaims = async (req, res) => {
     res.status(status).json({ error: err.message || 'Server error' });
   }
 };
+
+const mongoose = require('mongoose');
+const { cancelUncollected } = require('../services/pickup.service');
+
+function sendError(res, err) {
+  console.error(err);
+  res.status(err.statusCode || 500).json({ error: err.message || 'Server error' });
+}
+
+// Donor: take a donation down. Deliveries not collected yet are called off;
+// food a driver already has keeps going to its receiver.
+exports.withdrawDonation = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'Donation id is invalid' });
+    }
+    const user = await loadAuthUser(req);
+    const donor = await ensureDonorForUser(user);
+    const donation = await Donation.findOneAndUpdate(
+      { _id: req.params.id, donorId: donor._id, status: { $in: ['active', 'fulfilled'] } },
+      { status: 'withdrawn', remainingQuantity: 0 },
+      { new: true }
+    );
+    if (!donation) {
+      const exists = await Donation.exists({ _id: req.params.id, donorId: donor._id });
+      return res
+        .status(exists ? 409 : 404)
+        .json({ error: exists ? 'This donation has already closed.' : 'Donation not found' });
+    }
+
+    const cancelled = await cancelUncollected(
+      { donationId: donation._id },
+      'The donor withdrew this donation before it was collected'
+    );
+    // Claims that never got a pickup (should not happen, but don't leave them open)
+    await DonationClaim.updateMany({ donationId: donation._id, status: 'pending' }, { status: 'cancelled' });
+    const onTheWay = await Pickup.countDocuments({ donationId: donation._id, status: 'in_transit' });
+
+    res.json({ donation, cancelledDeliveries: cancelled.length, stillOnTheWay: onTheWay });
+  } catch (err) {
+    sendError(res, err);
+  }
+};
+
+// Receiver: cancel a claim while the food is still at the donor. The quantity
+// goes back on the listing if it's still open.
+exports.cancelClaim = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'Claim id is invalid' });
+    }
+    const user = await loadAuthUser(req);
+    const receiver = await ensureReceiverForUser(user);
+    const claim = await DonationClaim.findOne({ _id: req.params.id, receiverId: receiver._id });
+    if (!claim) return res.status(404).json({ error: 'Claim not found' });
+    if (!['pending', 'approved'].includes(claim.status)) {
+      return res.status(409).json({
+        error:
+          claim.status === 'picked_up'
+            ? 'The driver has already collected this food, so it can’t be cancelled now.'
+            : 'This claim has already closed.',
+      });
+    }
+
+    const hasPickup = await Pickup.exists({ claimId: claim._id });
+    if (hasPickup) {
+      const cancelled = await cancelUncollected({ claimId: claim._id }, 'The receiver cancelled this claim');
+      if (!cancelled.length) {
+        // The driver collected it a moment ago
+        return res
+          .status(409)
+          .json({ error: 'The driver has already collected this food, so it can’t be cancelled now.' });
+      }
+    } else {
+      const updated = await DonationClaim.updateOne(
+        { _id: claim._id, status: { $in: ['pending', 'approved'] } },
+        { status: 'cancelled' }
+      );
+      if (!updated.modifiedCount) return res.status(409).json({ error: 'This claim has already closed.' });
+    }
+
+    // Give the quantity back, unless the listing has since expired or been withdrawn
+    const now = new Date();
+    const donation = await Donation.findOneAndUpdate(
+      {
+        _id: claim.donationId,
+        status: { $in: ['active', 'fulfilled'] },
+        $or: [{ expiryDate: null }, { expiryDate: { $gt: now } }],
+      },
+      { $inc: { remainingQuantity: claim.claimedQuantity }, $set: { status: 'active' } },
+      { new: true }
+    );
+
+    res.json({ claimId: claim._id, status: 'cancelled', returnedToListing: Boolean(donation) });
+  } catch (err) {
+    sendError(res, err);
+  }
+};

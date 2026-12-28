@@ -17,7 +17,8 @@ const DonationSchema = new mongoose.Schema({
   pickupUntil: Date,
   status: { 
     type: String, 
-    enum: ['active', 'fulfilled', 'expired'], 
+    // withdrawn: the donor took it down
+    enum: ['active', 'fulfilled', 'expired', 'withdrawn'], 
     default: 'active' 
   },
   createdAt: { type: Date, default: Date.now }

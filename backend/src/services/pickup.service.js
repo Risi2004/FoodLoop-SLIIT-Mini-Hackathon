@@ -13,6 +13,8 @@ const { checkDriverWindow } = require("./deliveryWindow.service");
  *   in_transit -> the driver collected the food and is heading to the receiver
  *   completed  -> handed over
  *   expired    -> the food passed its expiry before it was delivered
+ *   cancelled  -> the donor withdrew the food or the receiver cancelled,
+ *                 before it was collected
  */
 const ACTIVE_STATUSES = ["assigned", "in_transit"];
 const OPEN_CLAIM_STATUSES = ["pending", "approved", "picked_up"];
@@ -22,6 +24,13 @@ const OPEN_CLAIM_STATUSES = ["pending", "approved", "picked_up"];
 const ARRIVAL_RADIUS_KM = 0.3;
 // Fixes rougher than this (wi-fi or cell-tower guesses) are not stored
 const MAX_ACCURACY_M = 150;
+// A driver who accepted a job but hasn't collected it this long after, and
+// hasn't sent a position for a while, has probably given up: the job goes back
+// on the board so the food isn't stranded
+const STALE_ASSIGNED_MIN = 45;
+const SILENT_MIN = 15;
+// Jobs a driver or someone else can still call off: the food hasn't moved yet
+const UNCOLLECTED = ["available", "assigned"];
 // Average city speed for time estimates
 const CITY_SPEED_KMH = 25;
 
@@ -73,16 +82,17 @@ function buildJourney(pickup, driverName) {
     badge: extra.badge || "",
   });
 
-  if (stage === "expired") {
+  if (stage === "expired" || stage === "cancelled") {
+    const fallback =
+      stage === "expired"
+        ? `The food passed its expiry (${expiryText(pickup.expiresAt)}) before delivery`
+        : "This delivery was called off";
     return [
       step("Donation claimed", `${pickup.itemLabel} claimed by ${recipient}`, pickup.createdAt, "done"),
-      step(
-        "Closed",
-        pickup.closedReason || `The food passed its expiry (${expiryText(pickup.expiresAt)}) before delivery`,
-        pickup.updatedAt || new Date(),
-        "done",
-        { tone: "red", badge: "Expired" }
-      ),
+      step("Closed", pickup.closedReason || fallback, pickup.updatedAt || new Date(), "done", {
+        tone: "red",
+        badge: stage === "expired" ? "Expired" : "Cancelled",
+      }),
     ];
   }
 
@@ -138,7 +148,58 @@ async function expireStalePickups(now = new Date()) {
     await pickup.save();
     await syncClaimStatus(pickup, "expired");
   }
+  await releaseStaleAssignments(now);
   return stale.length;
+}
+
+/** Put jobs back on the board when their driver went quiet without collecting. */
+async function releaseStaleAssignments(now = new Date()) {
+  const acceptedBefore = new Date(now.getTime() - STALE_ASSIGNED_MIN * 60000);
+  const silentSince = new Date(now.getTime() - SILENT_MIN * 60000);
+  const filter = {
+    status: "assigned",
+    assignedAt: { $ne: null, $lte: acceptedBefore },
+    $or: [{ driverLocationAt: null }, { driverLocationAt: { $lte: silentSince } }],
+  };
+  const stale = await Pickup.find(filter).select("_id");
+  let released = 0;
+  for (const { _id } of stale) {
+    // Re-check while updating, so a driver collecting right now isn't undone
+    const pickup = await Pickup.findOneAndUpdate(
+      { _id, ...filter },
+      { status: "available", driver: null, assignedAt: null, driverLocation: null, driverLocationAt: null },
+      { new: true }
+    );
+    if (!pickup) continue;
+    pickup.distanceKm = haversineKm(pickup.pickupLocation, pickup.dropoffLocation) ?? pickup.distanceKm;
+    pickup.journey = buildJourney(pickup);
+    await pickup.save();
+    await syncClaimStatus(pickup, "pending");
+    released += 1;
+  }
+  return released;
+}
+
+/**
+ * Call off deliveries whose food hasn't been collected yet, for a withdrawn
+ * donation or a cancelled claim. Returns the pickups that were cancelled.
+ */
+async function cancelUncollected(filter, reason) {
+  const open = await Pickup.find({ ...filter, status: { $in: UNCOLLECTED } }).select("_id");
+  const cancelled = [];
+  for (const { _id } of open) {
+    const pickup = await Pickup.findOneAndUpdate(
+      { _id, status: { $in: UNCOLLECTED } },
+      { status: "cancelled", closedReason: reason, etaMinutes: 0 },
+      { new: true }
+    );
+    if (!pickup) continue;
+    pickup.journey = buildJourney(pickup);
+    await pickup.save();
+    await syncClaimStatus(pickup, "cancelled");
+    cancelled.push(pickup);
+  }
+  return cancelled;
 }
 
 function windowOf(pickup) {
@@ -268,7 +329,7 @@ async function getDriverPickups(driverId) {
     Pickup.find({ driver: driverId, status: { $in: ACTIVE_STATUSES } })
       .sort({ updatedAt: -1 })
       .lean(),
-    Pickup.find({ driver: driverId, status: { $in: ["completed", "expired"] } })
+    Pickup.find({ driver: driverId, status: { $in: ["completed", "expired", "cancelled"] } })
       .sort({ updatedAt: -1 })
       .lean(),
   ]);
@@ -281,6 +342,7 @@ async function getDriverPickups(driverId) {
  * is only included for the driver doing the delivery.
  */
 async function getTrackingDetails(trackingId, viewerDriverId = null) {
+  await expireStalePickups();
   const pickup = await Pickup.findOne({ trackingId })
     .populate("driver", "name role vehicleType vehicleNumber stats")
     .lean();
@@ -340,6 +402,14 @@ async function confirmPickup(pickupId, driverId, location = null) {
   const driver = await Driver.findById(driverId);
   if (!driver) {
     throw new ApiError(404, "Driver not found");
+  }
+
+  // One delivery at a time, so no job sits waiting while the driver does another
+  const busy = await Pickup.exists({ driver: driver._id, status: { $in: ACTIVE_STATUSES } });
+  if (busy) {
+    const error = new ApiError(409, "Finish or hand back your current delivery before taking another.");
+    error.details = { code: "BUSY" };
+    throw error;
   }
 
   const current = await Pickup.findOne({ _id: pickupId, status: "available" });
@@ -541,6 +611,9 @@ module.exports = {
   MAX_ACCURACY_M,
   buildJourney,
   expireStalePickups,
+  releaseStaleAssignments,
+  cancelUncollected,
+  UNCOLLECTED,
   getAvailablePickups,
   getDriverPickups,
   getTrackingDetails,
