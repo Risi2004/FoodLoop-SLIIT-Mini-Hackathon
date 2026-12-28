@@ -1,8 +1,16 @@
 import axios from './axiosInstance';
 
 export const createDonation = (data) => axios.post('/donations', data);
-export const getActiveDonations = () => axios.get('/donations');
-export const claimDonation = (donationId, quantity) =>
-  axios.put(`/donations/${donationId}/claim`, { quantity });
+/** Pass { lat, lng } to get each listing's distanceKm, nearest first. */
+export const getActiveDonations = (near) =>
+  axios.get('/donations', near ? { params: { lat: near.lat, lng: near.lng } } : undefined);
+/**
+ * `extra` may carry { dropoff: { lat, lng, address }, saveDropoff, receiveUntil }.
+ * A 409 means the food can't reach the drop-off in time; its message says why.
+ */
+export const claimDonation = (donationId, quantity, extra = {}) =>
+  axios.put(`/donations/${donationId}/claim`, { quantity, ...extra });
+/** The receiver's usual drop-off: { address, location: { lat, lng } | null }. */
+export const getReceiverDropoff = () => axios.get('/donations/receiver/dropoff');
 export const getMyClaims = () => axios.get('/donations/claims/mine');
 export const getClaimsOnMyDonations = () => axios.get('/donations/mine/claims');

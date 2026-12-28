@@ -1,17 +1,32 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertCircle, CalendarDays, CheckCircle2, MapPin, Search, Store, UtensilsCrossed } from 'lucide-react'
+import {
+  AlertCircle,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  MapPin,
+  Navigation,
+  Search,
+  Store,
+  UtensilsCrossed,
+} from 'lucide-react'
 import AppHead from '../../components/ui/AppHead'
 import EmptyState from '../../components/ui/EmptyState'
 import ClaimModal from '../../components/receiver/ClaimModal'
 import DonationsMap from '../../components/receiver/DonationsMap'
-import { getActiveDonations, claimDonation } from '../../api/donationApi'
-import { expiryLabel } from '../../utils/donations'
+import { getActiveDonations, claimDonation, getReceiverDropoff } from '../../api/donationApi'
+import { distanceLabel, expiryLabel, pickupWindowLabel } from '../../utils/donations'
+import { currentPosition, isPoint } from '../../utils/geo'
 import './FindFood.css'
 
 const DAY = 24 * 60 * 60 * 1000
 
+// "Near you" means a short drive across Colombo
+const NEAR_KM = 15
+
 const FILTERS = [
+  { key: 'near', label: 'Near you' },
   { key: 'all', label: 'All' },
   { key: 'soon', label: 'Expiring soon' },
 ]
@@ -21,40 +36,64 @@ function donorName(donation) {
 }
 
 export default function FindFood() {
-  const [state, setState] = useState({ donations: [], loading: true, error: '', loadedAt: 0 })
+  const [state, setState] = useState({
+    donations: [],
+    loading: true,
+    error: '',
+    loadedAt: 0,
+    from: null, // 'dropoff' | 'device' | null: what distances are measured from
+  })
+  const [saved, setSaved] = useState(null)
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState('all')
+  const [filter, setFilter] = useState('near')
   const [activeId, setActiveId] = useState(null)
   const [claiming, setClaiming] = useState(null)
   const [claimed, setClaimed] = useState(null)
 
   useEffect(() => {
     let active = true
-    getActiveDonations()
-      .then((res) => {
+    async function load() {
+      // Distances are measured from the usual drop-off, or from here if there isn't one
+      let mine = null
+      try {
+        mine = (await getReceiverDropoff()).data
+      } catch {
+        /* no saved drop-off: fall back to the device */
+      }
+      if (!active) return
+      setSaved(mine)
+      const device = isPoint(mine?.location)
+        ? null
+        : await currentPosition({ timeout: 6000, maximumAge: 5 * 60 * 1000 })
+      const near = isPoint(mine?.location) ? mine.location : device
+      try {
+        const res = await getActiveDonations(near ? { lat: near.lat, lng: near.lng } : null)
         if (!active) return
         setState({
           donations: Array.isArray(res.data) ? res.data : [],
           loading: false,
           error: '',
           loadedAt: Date.now(),
+          from: isPoint(mine?.location) ? 'dropoff' : near ? 'device' : null,
         })
-      })
-      .catch((err) => {
+      } catch (err) {
         if (!active) return
         setState({
           donations: [],
           loading: false,
           error: err.response?.data?.error || 'We couldn’t load available food. Try again in a moment.',
           loadedAt: Date.now(),
+          from: null,
         })
-      })
+      }
+    }
+    load()
     return () => {
       active = false
     }
   }, [])
 
-  const { donations, loading, error, loadedAt } = state
+  const { donations, loading, error, loadedAt, from } = state
 
   const isSoon = useCallback(
     (donation) => {
@@ -64,16 +103,23 @@ export default function FindFood() {
     [loadedAt]
   )
 
+  // Without a point to measure from, "near you" can't be worked out, so show everything
+  const isNear = useCallback(
+    (donation) => !from || (typeof donation.distanceKm === 'number' && donation.distanceKm <= NEAR_KM),
+    [from]
+  )
+
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
     return donations.filter((donation) => {
       if (filter === 'soon' && !isSoon(donation)) return false
+      if (filter === 'near' && !isNear(donation)) return false
       if (!q) return true
       return [donation.foodName, donorName(donation), donation.pickupAddress, donation.description]
         .filter(Boolean)
         .some((text) => text.toLowerCase().includes(q))
     })
-  }, [donations, query, filter, isSoon])
+  }, [donations, query, filter, isSoon, isNear])
 
   function selectFromMap(id) {
     setActiveId(id)
@@ -82,10 +128,10 @@ export default function FindFood() {
 
   const closeClaim = useCallback(() => setClaiming(null), [])
 
-  async function handleClaim(donationId, quantity) {
+  async function handleClaim(donationId, quantity, extra) {
     let res
     try {
-      res = await claimDonation(donationId, quantity)
+      res = await claimDonation(donationId, quantity, extra)
     } catch (err) {
       throw new Error(err.response?.data?.error || 'We couldn’t claim this. Try again.', { cause: err })
     }
@@ -102,11 +148,18 @@ export default function FindFood() {
         )
         .filter((d) => d.remainingQuantity > 0),
     }))
+    if (extra?.dropoff && extra.saveDropoff) {
+      setSaved({ address: extra.dropoff.address, location: { lat: extra.dropoff.lat, lng: extra.dropoff.lng } })
+    }
     setClaiming(null)
     setClaimed({ name: source?.foodName || 'the donation', quantity, unit: source?.unit || '' })
   }
 
-  const soonCount = donations.filter(isSoon).length
+  const counts = {
+    near: donations.filter(isNear).length,
+    all: donations.length,
+    soon: donations.filter(isSoon).length,
+  }
 
   return (
     <div className="app-page find-food">
@@ -150,13 +203,24 @@ export default function FindFood() {
                 {f.label}
                 {!loading && (
                   <span className="ui-tabs__count">
-                    {f.key === 'all' ? donations.length : soonCount}
+                    {counts[f.key]}
                   </span>
                 )}
               </button>
             ))}
           </div>
         </div>
+
+        {!loading && !error && (
+          <p className="ui-small find-food__from">
+            <Navigation size={14} strokeWidth={1.8} aria-hidden="true" />
+            {from === 'dropoff'
+              ? `Nearest first, measured from your drop-off${saved?.address ? ` (${saved.address})` : ''}.`
+              : from === 'device'
+                ? 'Nearest first, measured from where you are now. Set a usual drop-off when you claim to measure from there.'
+                : 'Allow location, or set a usual drop-off when you claim, to see the nearest food first.'}
+          </p>
+        )}
 
         <div className="find-food__layout">
           <section className="find-food__list" aria-label="Available food">
@@ -176,7 +240,9 @@ export default function FindFood() {
                 title={donations.length ? 'Nothing matches' : 'No food available right now'}
                 text={
                   donations.length
-                    ? 'Try a different search or filter.'
+                    ? filter === 'near'
+                      ? `Nothing within ${NEAR_KM} km right now. Try All to see food further away.`
+                      : 'Try a different search or filter.'
                     : 'Donors post surplus through the day. Check back a little later.'
                 }
               />
@@ -206,11 +272,20 @@ export default function FindFood() {
                   <li>
                     <MapPin size={14} strokeWidth={1.7} aria-hidden="true" />
                     {donation.pickupAddress || 'Address not given'}
+                    {distanceLabel(donation.distanceKm) && (
+                      <strong className="listing__distance">{distanceLabel(donation.distanceKm)}</strong>
+                    )}
                   </li>
                   <li className={isSoon(donation) ? 'is-soon' : ''}>
                     <CalendarDays size={14} strokeWidth={1.7} aria-hidden="true" />
                     {expiryLabel(donation.expiryDate, loadedAt)}
                   </li>
+                  {pickupWindowLabel(donation, loadedAt) && (
+                    <li>
+                      <Clock size={14} strokeWidth={1.7} aria-hidden="true" />
+                      {pickupWindowLabel(donation, loadedAt)}
+                    </li>
+                  )}
                 </ul>
                 <button
                   type="button"
@@ -239,7 +314,7 @@ export default function FindFood() {
       </div>
 
       {claiming && (
-        <ClaimModal donation={claiming} onConfirm={handleClaim} onCancel={closeClaim} />
+        <ClaimModal donation={claiming} saved={saved} onConfirm={handleClaim} onCancel={closeClaim} />
       )}
     </div>
   )
