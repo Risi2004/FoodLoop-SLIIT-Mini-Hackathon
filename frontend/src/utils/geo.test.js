@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { ageLabel, directionsUrl, distanceKm } from './geo'
+import { describe, expect, it, vi } from 'vitest'
+import { ageLabel, currentPosition, directionsUrl, distanceKm } from './geo'
 
 describe('distanceKm', () => {
   it('measures between two points', () => {
@@ -32,5 +32,27 @@ describe('ageLabel', () => {
     ['2026-01-01T09:30:00Z', '2 h ago'],
   ])('%s → %s', (at, label) => {
     expect(ageLabel(at, now)).toBe(label)
+  })
+})
+
+describe('currentPosition', () => {
+  it('gives up when the location prompt is never answered', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition: () => {} } })
+    const result = currentPosition({ timeout: 1000 })
+    vi.advanceTimersByTime(3000)
+    expect(await result).toBe(null)
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  it('returns the position when the browser has one', async () => {
+    vi.stubGlobal('navigator', {
+      geolocation: {
+        getCurrentPosition: (ok) => ok({ coords: { latitude: 6.9, longitude: 79.86, accuracy: 12.4 } }),
+      },
+    })
+    expect(await currentPosition()).toEqual({ lat: 6.9, lng: 79.86, accuracy: 12 })
+    vi.unstubAllGlobals()
   })
 })

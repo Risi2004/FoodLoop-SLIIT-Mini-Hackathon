@@ -20,12 +20,24 @@ export function isPoint(value) {
  * The phone's position once, as { lat, lng, accuracy }, or null when the
  * browser has no GPS, the driver said no, or it took too long.
  */
-export function currentPosition({ timeout = 8000, maximumAge = 30000 } = {}) {
+/**
+ * The device's position as { lat, lng, accuracy }, or null if it can't be had.
+ * The browser's own timeout doesn't start until location is allowed, so an
+ * unanswered permission prompt would wait forever; `giveUpAfter` stops that.
+ * Pass a longer one when the user has just asked for their location and may
+ * still be reading the prompt.
+ */
+export function currentPosition({ timeout = 8000, maximumAge = 30000, giveUpAfter = timeout + 2000 } = {}) {
   if (typeof navigator === 'undefined' || !navigator.geolocation) return Promise.resolve(null)
   return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), giveUpAfter)
+    const finish = (value) => {
+      clearTimeout(timer)
+      resolve(value)
+    }
     navigator.geolocation.getCurrentPosition(
-      (pos) => resolve(fromPosition(pos)),
-      () => resolve(null),
+      (pos) => finish(fromPosition(pos)),
+      () => finish(null),
       { enableHighAccuracy: true, timeout, maximumAge }
     )
   })

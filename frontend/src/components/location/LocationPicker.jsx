@@ -66,7 +66,7 @@ export default function LocationPicker({ value, onChange, onAddress, label = 'Ex
   async function useMyLocation() {
     setBusy('gps')
     setNote('')
-    const here = await currentPosition({ timeout: 10000, maximumAge: 0 })
+    const here = await currentPosition({ timeout: 10000, maximumAge: 0, giveUpAfter: 60000 })
     setBusy('')
     if (!here) {
       setNote('We couldn’t get your location. Allow location in your browser, or search instead.')
