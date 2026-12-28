@@ -4,6 +4,10 @@
  * they hand it over. expired means the food passed its expiry first.
  */
 export function claimStatus(claim) {
+  if (claim?.collection === 'self') {
+    if (claim.status === 'delivered') return { key: 'delivered', label: 'Collected', tone: 'green' }
+    if (claim.status === 'pending') return { key: 'on_the_way', label: 'You’re collecting it', tone: 'amber' }
+  }
   switch (claim?.status) {
     case 'delivered':
       return { key: 'delivered', label: 'Delivered', tone: 'green' }
@@ -18,4 +22,19 @@ export function claimStatus(claim) {
     default:
       return { key: 'waiting', label: 'Waiting for a driver', tone: 'blue' }
   }
+}
+
+// How long before pickup closes a job with no driver counts as at risk
+export const NO_DRIVER_WARN_MS = 60 * 60 * 1000
+
+/**
+ * True when a claim is waiting for a driver, nobody has accepted it, and the
+ * donor's pickup window closes within the hour: time to collect it yourself.
+ */
+export function noDriverYet(claim, now = Date.now()) {
+  if (!claim || claim.collection === 'self' || claim.status !== 'pending') return false
+  if (claim.deliveryStatus && claim.deliveryStatus !== 'available') return false
+  if (!claim.pickupUntil) return false
+  const left = new Date(claim.pickupUntil).getTime() - now
+  return left > 0 && left <= NO_DRIVER_WARN_MS
 }

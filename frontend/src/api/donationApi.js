@@ -16,5 +16,10 @@ export const getReceiverDropoff = () => axios.get('/donations/receiver/dropoff')
 export const withdrawDonation = (donationId) => axios.post(`/donations/${donationId}/withdraw`);
 /** Receiver: cancel a claim before the driver collects it. */
 export const cancelClaim = (claimId) => axios.post(`/donations/claims/${claimId}/cancel`);
+/** Receiver: no driver has taken it, so collect it yourselves. */
+export const selfCollect = (claimId) => axios.post(`/donations/claims/${claimId}/self-collect`);
+/** Donor: hand food to a receiver collecting it, using the code they show you. */
+export const confirmCollection = (claimId, code) =>
+  axios.post(`/donations/claims/${claimId}/collected`, { code });
 export const getMyClaims = () => axios.get('/donations/claims/mine');
 export const getClaimsOnMyDonations = () => axios.get('/donations/mine/claims');

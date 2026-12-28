@@ -21,6 +21,7 @@ export default function ClaimModal({ donation, saved, onConfirm, onCancel }) {
   const [address, setAddress] = useState(saved?.address || '')
   const [remember, setRemember] = useState(!hasSaved)
   const [receiveUntil, setReceiveUntil] = useState('')
+  const [collector, setCollector] = useState('driver')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const inputRef = useRef(null)
@@ -47,7 +48,7 @@ export default function ClaimModal({ donation, saved, onConfirm, onCancel }) {
       setError(`Enter a whole number from 1 to ${donation.max}.`)
       return
     }
-    const extra = {}
+    const extra = { collection: collector }
     if (where === 'pin') {
       if (!isPoint(pin)) {
         setError('Drop a pin where the driver should bring the food.')
@@ -143,7 +144,27 @@ export default function ClaimModal({ donation, saved, onConfirm, onCancel }) {
         </div>
 
         <div className="ui-field claim-modal__choice">
-          <span className="ui-label">Where should the driver bring it?</span>
+          <span className="ui-label">Who collects it?</span>
+          <label className={`claim-modal__option${collector === 'driver' ? ' is-active' : ''}`}>
+            <input type="radio" name="collector" checked={collector === 'driver'} onChange={() => setCollector('driver')} />
+            <span>
+              A volunteer driver
+              <small>A driver collects it from the donor and brings it to you.</small>
+            </span>
+          </label>
+          <label className={`claim-modal__option${collector === 'self' ? ' is-active' : ''}`}>
+            <input type="radio" name="collector" checked={collector === 'self'} onChange={() => setCollector('self')} />
+            <span>
+              We’ll collect it ourselves
+              <small>Someone from your organisation fetches it from the donor. No driver needed.</small>
+            </span>
+          </label>
+        </div>
+
+        <div className="ui-field claim-modal__choice">
+          <span className="ui-label">
+            {collector === 'self' ? 'Where are you taking it?' : 'Where should the driver bring it?'}
+          </span>
           {hasSaved && (
             <label className={`claim-modal__option${where === 'saved' ? ' is-active' : ''}`}>
               <input type="radio" name="where" checked={where === 'saved'} onChange={() => setWhere('saved')} />

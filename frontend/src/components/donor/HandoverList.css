@@ -26,3 +26,53 @@
 .handover-list__row .ui-small {
   margin: 2px 0 0;
 }
+
+.handover-list__collect {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.handover-list__code-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.handover-list__code-row .ui-input {
+  max-width: 140px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.25em;
+  text-align: center;
+}
+
+.handover-list__warn,
+.handover-list__error,
+.handover-list__done {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.handover-list__warn {
+  color: #7a5412;
+}
+
+.handover-list__error {
+  color: var(--ui-danger);
+}
+
+.handover-list__done {
+  margin: 0 0 12px;
+  color: var(--ui-green-strong);
+}
+
+.handover-list__warn svg,
+.handover-list__error svg,
+.handover-list__done svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
