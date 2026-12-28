@@ -32,5 +32,13 @@ export default function useMyDonations() {
     }
   }, [])
 
-  return state
+  /** Swap in a donation the server sent back after a change. */
+  function replace(donation) {
+    setState((prev) => ({
+      ...prev,
+      donations: prev.donations.map((d) => (d._id === donation._id ? { ...d, ...donation } : d)),
+    }))
+  }
+
+  return { ...state, replace }
 }

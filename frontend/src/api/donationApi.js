@@ -12,5 +12,9 @@ export const claimDonation = (donationId, quantity, extra = {}) =>
   axios.put(`/donations/${donationId}/claim`, { quantity, ...extra });
 /** The receiver's usual drop-off: { address, location: { lat, lng } | null }. */
 export const getReceiverDropoff = () => axios.get('/donations/receiver/dropoff');
+/** Donor: take a donation down; deliveries not yet collected are called off. */
+export const withdrawDonation = (donationId) => axios.post(`/donations/${donationId}/withdraw`);
+/** Receiver: cancel a claim before the driver collects it. */
+export const cancelClaim = (claimId) => axios.post(`/donations/claims/${claimId}/cancel`);
 export const getMyClaims = () => axios.get('/donations/claims/mine');
 export const getClaimsOnMyDonations = () => axios.get('/donations/mine/claims');

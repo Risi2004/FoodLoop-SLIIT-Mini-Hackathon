@@ -8,6 +8,7 @@ const BADGES = {
   off: { label: 'Location off: route shown from the stop', live: false },
   done: { label: 'Delivered', live: false },
   expired: { label: 'Expired', live: false },
+  cancelled: { label: 'Called off', live: false },
 }
 
 /**
@@ -20,7 +21,7 @@ const BADGES = {
  */
 export default function TrackingMap({ pickup = null, driver = null, routeFrom = null, mode = 'waiting' }) {
   const toPickup = pickup?.status === 'assigned'
-  const finished = ['completed', 'expired'].includes(pickup?.status)
+  const finished = ['completed', 'expired', 'cancelled'].includes(pickup?.status)
   const pickupPoint = isPoint(pickup?.pickupLocation) ? pickup.pickupLocation : null
   const dropoffPoint = isPoint(pickup?.dropoffLocation) ? pickup.dropoffLocation : null
   const target = toPickup ? pickupPoint : dropoffPoint

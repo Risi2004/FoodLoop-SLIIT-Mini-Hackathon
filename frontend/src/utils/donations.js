@@ -6,6 +6,7 @@ const DAY = 24 * 60 * 60 * 1000
 export function donationStatus(donation, now = Date.now()) {
   const status = donation?.status || 'active'
   const expired = donation?.expiryDate && new Date(donation.expiryDate).getTime() < now
+  if (status === 'withdrawn') return { key: 'withdrawn', label: 'Withdrawn', tone: 'muted' }
   if (status === 'fulfilled') return { key: 'fulfilled', label: 'Fully claimed', tone: 'blue' }
   if (status === 'expired' || expired) return { key: 'expired', label: 'Expired', tone: 'muted' }
   return { key: 'active', label: 'Open', tone: 'green' }

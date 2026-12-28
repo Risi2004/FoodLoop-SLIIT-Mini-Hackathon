@@ -5,6 +5,7 @@ import AppHead from '../../components/ui/AppHead'
 import EmptyState from '../../components/ui/EmptyState'
 import HandoverCode from '../../components/ui/HandoverCode'
 import useMyClaims from '../../hooks/useMyClaims'
+import { cancelClaim } from '../../api/donationApi'
 import { claimStatus } from '../../utils/claims'
 import { formatDate } from '../../utils/donations'
 import './MyClaims.css'
@@ -17,8 +18,27 @@ const FILTERS = [
 ]
 
 export default function MyClaims() {
-  const { claims, loading, error } = useMyClaims()
+  const { claims, loading, error, patch } = useMyClaims()
   const [filter, setFilter] = useState('all')
+  const [cancelling, setCancelling] = useState(null)
+  const [cancelError, setCancelError] = useState('')
+
+  async function handleCancel(claim) {
+    const ok = window.confirm(
+      `Cancel your claim for ${claim.foodName}? The driver is told not to come, and the food goes back on the listing for others.`
+    )
+    if (!ok) return
+    setCancelling(claim._id)
+    setCancelError('')
+    try {
+      await cancelClaim(claim._id)
+      patch(claim._id, { status: 'cancelled', handoverCode: null, deliveryStatus: 'cancelled' })
+    } catch (err) {
+      setCancelError(err.response?.data?.error || 'We couldn’t cancel it. Try again.')
+    } finally {
+      setCancelling(null)
+    }
+  }
 
   const withStatus = claims.map((claim) => ({ claim, status: claimStatus(claim) }))
   const countOf = (key) =>
@@ -83,6 +103,13 @@ export default function MyClaims() {
               ))}
             </div>
 
+            {cancelError && (
+              <div className="ui-alert ui-alert--danger my-claims__error" role="alert">
+                <AlertCircle size={16} strokeWidth={1.8} />
+                <span>{cancelError}</span>
+              </div>
+            )}
+
             <section className="app-panel">
               {shown.length === 0 ? (
                 <p className="ui-body my-claims__none">No claims with this status.</p>
@@ -121,6 +148,16 @@ export default function MyClaims() {
                         <p className="claim-row__qty">
                           <strong>{claim.quantity}</strong> {claim.unit}
                         </p>
+                        {['pending', 'approved'].includes(claim.status) && (
+                          <button
+                            type="button"
+                            className="ui-btn ui-btn--ghost ui-btn--sm my-claims__cancel"
+                            onClick={() => handleCancel(claim)}
+                            disabled={cancelling === claim._id}
+                          >
+                            {cancelling === claim._id ? 'Cancelling…' : 'Cancel claim'}
+                          </button>
+                        )}
                         {claim.trackingId && status.key === 'delivered' && (
                           <Link to={`/receipt/${claim.trackingId}`} className="app-panel__link">
                             View receipt

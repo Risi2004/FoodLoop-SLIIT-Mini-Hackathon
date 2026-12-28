@@ -7,7 +7,7 @@ import './HandoverList.css'
  * Claims a driver still has to collect from this donor, each with the code the
  * donor reads out at collection. Shows nothing when there are none.
  */
-export default function HandoverList() {
+export default function HandoverList({ refreshKey = 0 }) {
   const [claims, setClaims] = useState([])
 
   useEffect(() => {
@@ -22,7 +22,7 @@ export default function HandoverList() {
     return () => {
       active = false
     }
-  }, [])
+  }, [refreshKey])
 
   if (!claims.length) return null
 

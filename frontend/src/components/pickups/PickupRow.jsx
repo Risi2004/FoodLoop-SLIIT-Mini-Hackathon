@@ -7,7 +7,7 @@ import './PickupRow.css'
 /** A driver's pickup as a list row: in progress (with a route link) or delivered. */
 export default function PickupRow({ pickup }) {
   const stage = pickupStage(pickup)
-  const finished = ['completed', 'expired'].includes(pickup.status)
+  const finished = ['completed', 'expired', 'cancelled'].includes(pickup.status)
 
   return (
     <li className="pickup-row">

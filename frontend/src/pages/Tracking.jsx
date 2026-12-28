@@ -207,7 +207,8 @@ export default function Tracking() {
       : toPickup
         ? null
         : pickup?.distanceKm ?? null
-  const mapMode = status === 'completed' ? 'done' : status === 'expired' ? 'expired' : gps
+  const mapMode =
+    status === 'completed' ? 'done' : status === 'expired' || status === 'cancelled' ? status : gps
   const info = pickup?.driver || {}
   const vehicle = [VEHICLES[info.vehicleType] || info.vehicleType, info.vehicleNumber]
     .filter(Boolean)
@@ -368,6 +369,13 @@ export default function Tracking() {
                       View receipt
                     </Link>
                   </>
+                )}
+
+                {status === 'cancelled' && (
+                  <p className="tracking-status__big">
+                    {pickup.closedReason || 'This delivery was called off'}. You don’t need to go. Find
+                    another job on the Deliveries board.
+                  </p>
                 )}
 
                 {status === 'expired' && (

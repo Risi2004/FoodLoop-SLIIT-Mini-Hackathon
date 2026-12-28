@@ -113,3 +113,11 @@
     gap: 16px;
   }
 }
+
+.my-claims__error {
+  margin-bottom: 16px;
+}
+
+.my-claims__cancel {
+  color: var(--ui-danger);
+}
