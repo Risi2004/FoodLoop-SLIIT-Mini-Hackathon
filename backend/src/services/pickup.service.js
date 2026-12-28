@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const Pickup = require("../models/Pickup");
 const Driver = require("../models/Driver");
 const DonationClaim = require("../models/DonationClaim");
@@ -161,6 +162,57 @@ function checkArrival(target, location, force, what) {
   return km;
 }
 
+const MAX_CODE_ATTEMPTS = 5;
+const CODE_LOCK_MINUTES = 10;
+
+function codeError(status, message, code) {
+  const error = new ApiError(status, message);
+  error.details = { code };
+  return error;
+}
+
+/**
+ * Check the handover code the driver typed. Returns true when the pickup has a
+ * code and it matched, false for older pickups that have no code. Too many
+ * wrong guesses lock the step for a few minutes.
+ */
+async function checkHandoverCode(pickup, field, given, who) {
+  const expected = pickup[field];
+  if (!expected) return false;
+
+  const now = new Date();
+  if (pickup.codeLockedUntil && pickup.codeLockedUntil > now) {
+    const minutes = Math.ceil((pickup.codeLockedUntil - now) / 60000);
+    throw codeError(429, `Too many wrong codes. Try again in ${minutes} min.`, "CODE_LOCKED");
+  }
+  const typed = given == null ? "" : String(given).trim();
+  if (!typed) {
+    throw codeError(400, `Ask the ${who} for the 4-digit handover code.`, "CODE_REQUIRED");
+  }
+
+  const matches =
+    typed.length === expected.length && crypto.timingSafeEqual(Buffer.from(typed), Buffer.from(expected));
+  if (!matches) {
+    pickup.codeAttempts = (pickup.codeAttempts || 0) + 1;
+    const left = MAX_CODE_ATTEMPTS - pickup.codeAttempts;
+    if (left <= 0) {
+      pickup.codeAttempts = 0;
+      pickup.codeLockedUntil = new Date(now.getTime() + CODE_LOCK_MINUTES * 60000);
+    }
+    await pickup.save();
+    throw codeError(
+      409,
+      left > 0
+        ? `That code doesn't match. Check it with the ${who}. ${left} ${left === 1 ? "try" : "tries"} left.`
+        : `That code doesn't match, and that was the last try. Wait ${CODE_LOCK_MINUTES} min and check it with the ${who}.`,
+      "WRONG_CODE"
+    );
+  }
+  pickup.codeAttempts = 0;
+  pickup.codeLockedUntil = null;
+  return true;
+}
+
 function readLocation(input) {
   const lat = Number(input?.lat);
   const lng = Number(input?.lng);
@@ -247,12 +299,14 @@ async function getTrackingDetails(trackingId, viewerDriverId = null) {
   return pickup;
 }
 
-async function loadOwnPickup(pickupId, driverId, statuses) {
-  const pickup = await Pickup.findOne({
+async function loadOwnPickup(pickupId, driverId, statuses, { withCodes = false } = {}) {
+  const query = Pickup.findOne({
     _id: pickupId,
     driver: driverId,
     status: { $in: statuses },
   });
+  if (withCodes) query.select("+pickupCode +dropoffCode +codeAttempts +codeLockedUntil");
+  const pickup = await query;
   if (!pickup) {
     throw new ApiError(404, "This delivery isn't assigned to you, or has already moved on.");
   }
@@ -355,8 +409,8 @@ async function releasePickup(pickupId, driverId) {
 }
 
 /** The driver has the food: the route switches to the receiver. */
-async function collectPickup(pickupId, driverId, { location = null, force = false } = {}) {
-  const pickup = await loadOwnPickup(pickupId, driverId, ["assigned"]);
+async function collectPickup(pickupId, driverId, { location = null, force = false, code = null } = {}) {
+  const pickup = await loadOwnPickup(pickupId, driverId, ["assigned"], { withCodes: true });
   if (isExpired(pickup)) {
     await refuseExpired(pickup, "collected");
   }
@@ -367,8 +421,10 @@ async function collectPickup(pickupId, driverId, { location = null, force = fals
     throw error;
   }
 
+  // The donor's code proves the driver is there; GPS is only the check for older pickups
+  const verified = await checkHandoverCode(pickup, "pickupCode", code, "donor");
   const here = readLocation(location);
-  checkArrival(pickup.pickupLocation, here, force || pickup.pickupApproximate, "pickup");
+  checkArrival(pickup.pickupLocation, here, verified || force || pickup.pickupApproximate, "pickup");
 
   const from = here || pickup.pickupLocation;
   const remainingKm = haversineKm(from, pickup.dropoffLocation);
@@ -420,8 +476,8 @@ async function updateDriverLocation(pickupId, driverId, location) {
   return populated(pickup._id);
 }
 
-async function completePickup(pickupId, driverId, { location = null, force = false } = {}) {
-  const pickup = await loadOwnPickup(pickupId, driverId, ["in_transit"]);
+async function completePickup(pickupId, driverId, { location = null, force = false, code = null } = {}) {
+  const pickup = await loadOwnPickup(pickupId, driverId, ["in_transit"], { withCodes: true });
   if (isExpired(pickup)) {
     await refuseExpired(pickup, "handed over");
   }
@@ -435,8 +491,9 @@ async function completePickup(pickupId, driverId, { location = null, force = fal
     throw error;
   }
 
+  const verified = await checkHandoverCode(pickup, "dropoffCode", code, "receiver");
   const here = readLocation(location);
-  checkArrival(pickup.dropoffLocation, here, force || pickup.dropoffApproximate, "drop-off");
+  checkArrival(pickup.dropoffLocation, here, verified || force || pickup.dropoffApproximate, "drop-off");
 
   const mealsSaved = Math.max(1, Math.round((pickup.weightKg || 1) * 2));
   // The trip is the donor-to-receiver leg; distanceKm held the distance still to go

@@ -56,6 +56,15 @@ function estimateWeightKg(quantity, unit) {
   return qty * 0.5;
 }
 
+/** Two different 4-digit handover codes. */
+function makeHandoverCodes() {
+  const code = () => String(crypto.randomInt(0, 10000)).padStart(4, '0');
+  const pickupCode = code();
+  let dropoffCode = code();
+  while (dropoffCode === pickupCode) dropoffCode = code();
+  return { pickupCode, dropoffCode };
+}
+
 function makeTrackingId() {
   const stamp = Date.now().toString(36).toUpperCase();
   const rand = crypto.randomBytes(2).toString('hex').toUpperCase();
@@ -135,6 +144,7 @@ async function createPickupForClaim({ donation, claim, donor, receiver }) {
     pickupUntil: donation.pickupUntil || null,
     receiveUntil: claim.receiveUntil || null,
     status: 'available',
+    ...makeHandoverCodes(),
     distanceKm,
     pickupLocation: pickupLoc,
     dropoffLocation: dropLoc,

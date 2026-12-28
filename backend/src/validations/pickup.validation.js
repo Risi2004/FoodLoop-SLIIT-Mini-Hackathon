@@ -50,6 +50,9 @@ function pickupWithLocation(required) {
       if (req.body?.force != null && typeof req.body.force !== "boolean") {
         throw new ApiError(400, "force must be true or false");
       }
+      if (req.body?.code != null && !/^\d{4}$/.test(String(req.body.code).trim())) {
+        throw new ApiError(400, "The handover code is 4 digits");
+      }
       next();
     } catch (error) {
       next(error);

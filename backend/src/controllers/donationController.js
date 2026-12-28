@@ -344,10 +344,13 @@ exports.getDonorDonations = async (req, res) => {
 
 const Pickup = require('../models/Pickup');
 
+// Deliveries still on their way to the receiver
+const OPEN_PICKUP = ['available', 'assigned', 'in_transit'];
+
 /** Pickups keyed by claim id, so each claim can show its delivery state. */
-async function pickupsByClaim(claimIds) {
+async function pickupsByClaim(claimIds, codeField = null) {
   const pickups = await Pickup.find({ claimId: { $in: claimIds } })
-    .select('claimId trackingId status updatedAt')
+    .select(`claimId trackingId status updatedAt${codeField ? ` +${codeField}` : ''}`)
     .lean();
   return new Map(pickups.map((p) => [String(p.claimId), p]));
 }
@@ -366,7 +369,7 @@ exports.getReceiverClaims = async (req, res) => {
         populate: { path: 'donorId', select: 'businessName' },
       })
       .lean();
-    const pickups = await pickupsByClaim(claims.map((c) => c._id));
+    const pickups = await pickupsByClaim(claims.map((c) => c._id), 'dropoffCode');
 
     res.json(
       claims.map((c) => {
@@ -383,6 +386,8 @@ exports.getReceiverClaims = async (req, res) => {
           trackingId: pickup?.trackingId || null,
           deliveryStatus: pickup?.status || null,
           deliveryUpdatedAt: pickup?.updatedAt || null,
+          // Read out to the driver at the door; only useful until it's delivered
+          handoverCode: OPEN_PICKUP.includes(pickup?.status) ? pickup.dropoffCode || null : null,
         };
       })
     );
@@ -405,6 +410,7 @@ exports.getDonorClaims = async (req, res) => {
       .limit(200)
       .populate('receiverId', 'orgName')
       .lean();
+    const pickups = await pickupsByClaim(claims.map((c) => c._id), 'pickupCode');
 
     res.json(
       claims.map((c) => {
@@ -418,6 +424,12 @@ exports.getDonorClaims = async (req, res) => {
           foodName: donation?.foodName || 'Donation',
           unit: donation?.unit || '',
           receiverName: c.receiverId?.orgName || 'A community receiver',
+          trackingId: pickups.get(String(c._id))?.trackingId || null,
+          deliveryStatus: pickups.get(String(c._id))?.status || null,
+          // Read out to the driver at collection; only useful until it's collected
+          handoverCode: ['available', 'assigned'].includes(pickups.get(String(c._id))?.status)
+            ? pickups.get(String(c._id)).pickupCode || null
+            : null,
         };
       })
     );

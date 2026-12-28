@@ -57,6 +57,13 @@ const pickupSchema = new mongoose.Schema(
     pickupFrom: { type: Date, default: null },
     pickupUntil: { type: Date, default: null },
     receiveUntil: { type: Date, default: null },
+    // Handover codes: the donor reads pickupCode to the driver at collection,
+    // the receiver reads dropoffCode at delivery. Never sent to the driver.
+    // Pickups made before codes existed have none and use the GPS check instead.
+    pickupCode: { type: String, default: null, select: false },
+    dropoffCode: { type: String, default: null, select: false },
+    codeAttempts: { type: Number, default: 0, select: false },
+    codeLockedUntil: { type: Date, default: null, select: false },
     // Why a delivery ended without being delivered, for the people involved
     closedReason: { type: String, default: "", trim: true },
     status: {

@@ -151,8 +151,12 @@ test.describe('API', { skip }, () => {
     return d.toISOString().slice(0, 10);
   }
 
-  /** Post a donation, pin it, and have the receiver claim it. Returns the pickup. */
-  async function claimedPickup(foodName) {
+  /**
+   * Post a donation, pin it, and have the receiver claim it. Returns the pickup.
+   * Without `codes`, the handover codes are removed, as for pickups made before
+   * codes existed, so the GPS arrival checks are what's tested.
+   */
+  async function claimedPickup(foodName, { codes = false } = {}) {
     const Donation = require('../src/models/Donation');
     const Pickup = require('../src/models/Pickup');
     let res = await call('POST', '/donations', {
@@ -167,9 +171,9 @@ test.describe('API', { skip }, () => {
     // Give the drop-off a real point too, as if the receiver's address was found
     await Pickup.updateOne(
       { _id: res.body.pickupId },
-      { dropoffLocation: RECEIVER_SPOT, dropoffApproximate: false }
+      { dropoffLocation: RECEIVER_SPOT, dropoffApproximate: false, ...(codes ? {} : { pickupCode: null, dropoffCode: null }) }
     );
-    return Pickup.findById(res.body.pickupId).lean();
+    return Pickup.findById(res.body.pickupId).select('+pickupCode +dropoffCode').lean();
   }
 
   test('donations and claims refuse bad units, quantities and expired food', async () => {
@@ -240,6 +244,61 @@ test.describe('API', { skip }, () => {
     assert.equal(res.body.status, 'completed');
     assert.deepEqual(res.body.driverLocation, FAR_AWAY, 'the real last position is kept');
     assert.equal((await DonationClaim.findById(pickup.claimId)).status, 'delivered');
+  });
+
+  test('handover codes prove collection and delivery, and only the right people see them', async () => {
+    const pickup = await claimedPickup('Kottu', { codes: true });
+    assert.match(pickup.pickupCode, /^\d{4}$/);
+    assert.notEqual(pickup.pickupCode, pickup.dropoffCode);
+
+    // The donor sees the pickup code, the receiver the drop-off code, the driver neither
+    let res = await call('GET', '/donations/mine/claims', { as: 'donor' });
+    const donorView = res.body.find((c) => c._id === String(pickup.claimId));
+    assert.equal(donorView.handoverCode, pickup.pickupCode);
+    res = await call('GET', '/donations/claims/mine', { as: 'receiver' });
+    const receiverView = res.body.find((c) => c._id === String(pickup.claimId));
+    assert.equal(receiverView.handoverCode, pickup.dropoffCode);
+    res = await call('POST', `/pickups/${pickup._id}/confirm`, { as: 'driver', body: DONOR_SPOT });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.pickupCode, undefined);
+    assert.equal(res.body.dropoffCode, undefined);
+    res = await call('GET', `/pickups/tracking/${pickup.trackingId}`, { as: 'driver' });
+    assert.equal(res.body.pickupCode, undefined);
+    assert.ok(!JSON.stringify(res.body).includes(`"${pickup.dropoffCode}"`));
+
+    res = await call('POST', `/pickups/${pickup._id}/collect`, { as: 'driver', body: DONOR_SPOT });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.details.code, 'CODE_REQUIRED');
+    res = await call('POST', `/pickups/${pickup._id}/collect`, { as: 'driver', body: { code: 'abcd' } });
+    assert.equal(res.status, 400, 'not 4 digits');
+    const wrong = pickup.pickupCode === '0000' ? '1111' : '0000';
+    res = await call('POST', `/pickups/${pickup._id}/collect`, { as: 'driver', body: { code: wrong } });
+    assert.equal(res.status, 409);
+    assert.equal(res.body.details.code, 'WRONG_CODE');
+    assert.match(res.body.message, /4 tries left/);
+
+    // The right code works even with GPS far away: the code is the proof
+    res = await call('POST', `/pickups/${pickup._id}/collect`, { as: 'driver', body: { ...FAR_AWAY, code: pickup.pickupCode } });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.status, 'in_transit');
+
+    res = await call('GET', '/donations/mine/claims', { as: 'donor' });
+    assert.equal(res.body.find((c) => c._id === String(pickup.claimId)).handoverCode, null, 'hidden once collected');
+
+    // Five wrong drop-off codes lock it for a while, even if the sixth is right
+    for (let i = 0; i < 5; i += 1) {
+      res = await call('POST', `/pickups/${pickup._id}/complete`, { as: 'driver', body: { code: wrong === pickup.dropoffCode ? '2222' : wrong } });
+      assert.equal(res.status, 409);
+    }
+    res = await call('POST', `/pickups/${pickup._id}/complete`, { as: 'driver', body: { code: pickup.dropoffCode } });
+    assert.equal(res.status, 429);
+    assert.equal(res.body.details.code, 'CODE_LOCKED');
+
+    const Pickup = require('../src/models/Pickup');
+    await Pickup.updateOne({ _id: pickup._id }, { codeLockedUntil: new Date(Date.now() - 1000) });
+    res = await call('POST', `/pickups/${pickup._id}/complete`, { as: 'driver', body: { ...RECEIVER_SPOT, code: pickup.dropoffCode } });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.status, 'completed');
   });
 
   test('expired food cannot be collected or handed over', async () => {

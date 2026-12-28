@@ -61,6 +61,7 @@ const collectPickup = asyncHandler(async (req, res) => {
   const pickup = await pickupService.collectPickup(req.params.id, await currentDriverId(req), {
     location: locationFrom(req.body),
     force: req.body?.force === true,
+    code: req.body?.code,
   });
   res.json(pickup);
 });
@@ -78,6 +79,7 @@ const completePickup = asyncHandler(async (req, res) => {
   const pickup = await pickupService.completePickup(req.params.id, await currentDriverId(req), {
     location: locationFrom(req.body),
     force: req.body?.force === true,
+    code: req.body?.code,
   });
   res.json(pickup);
 });
