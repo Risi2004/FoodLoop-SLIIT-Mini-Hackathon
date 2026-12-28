@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { AlertCircle, CalendarDays, ClipboardList, MapPin, Search, Store } from 'lucide-react'
 import AppHead from '../../components/ui/AppHead'
 import EmptyState from '../../components/ui/EmptyState'
+import HandoverCode from '../../components/ui/HandoverCode'
 import useMyClaims from '../../hooks/useMyClaims'
 import { claimStatus } from '../../utils/claims'
 import { formatDate } from '../../utils/donations'
@@ -112,6 +113,9 @@ export default function MyClaims() {
                             Claimed {formatDate(claim.claimedAt)}
                           </li>
                         </ul>
+                        <HandoverCode code={claim.handoverCode}>
+                          Give this to the driver when they hand the food over. It confirms the delivery reached you.
+                        </HandoverCode>
                       </div>
                       <div className="claim-row__side">
                         <p className="claim-row__qty">

@@ -30,10 +30,11 @@ export function releasePickup(pickupId) {
 }
 
 /** The driver has the food. `force` skips the "you're not at the donor" check. */
-export function collectPickup(pickupId, location = null, force = false) {
+/** `options`: { force, code }, where code is the donor's 4-digit handover code. */
+export function collectPickup(pickupId, location = null, { force = false, code = '' } = {}) {
   return apiRequest(`/api/pickups/${pickupId}/collect`, {
     method: 'POST',
-    body: locationBody(location, force ? { force: true } : {}),
+    body: locationBody(location, { ...(force && { force: true }), ...(code && { code }) }),
   })
 }
 
@@ -45,10 +46,11 @@ export function updateDriverLocation(pickupId, location) {
 }
 
 /** Handed over. `force` skips the "you're not at the receiver" check. */
-export function completePickup(pickupId, location = null, force = false) {
+/** `options`: { force, code }, where code is the receiver's 4-digit handover code. */
+export function completePickup(pickupId, location = null, { force = false, code = '' } = {}) {
   return apiRequest(`/api/pickups/${pickupId}/complete`, {
     method: 'POST',
-    body: locationBody(location, force ? { force: true } : {}),
+    body: locationBody(location, { ...(force && { force: true }), ...(code && { code }) }),
   })
 }
 

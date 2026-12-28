@@ -4,6 +4,7 @@ import { AlertCircle, PackageOpen, Plus } from 'lucide-react'
 import AppHead from '../../components/ui/AppHead'
 import EmptyState from '../../components/ui/EmptyState'
 import DonationRow from '../../components/donor/DonationRow'
+import HandoverList from '../../components/donor/HandoverList'
 import useMyDonations from '../../hooks/useMyDonations'
 import { donationStatus } from '../../utils/donations'
 import './MyDonations.css'
@@ -40,6 +41,8 @@ export default function MyDonations() {
             </Link>
           }
         />
+
+        <HandoverList />
 
         {loading && (
           <div className="app-panel my-donations__loading" aria-label="Loading donations">

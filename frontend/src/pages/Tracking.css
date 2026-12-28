@@ -89,3 +89,11 @@
     grid-template-columns: 1fr;
   }
 }
+
+.tracking-status__code .ui-input {
+  max-width: 160px;
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.25em;
+  text-align: center;
+}

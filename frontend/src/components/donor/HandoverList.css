@@ -1,0 +1,28 @@
+.handover-list {
+  margin-bottom: 20px;
+}
+
+.handover-list ul {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.handover-list__row + .handover-list__row {
+  padding-top: 16px;
+  border-top: 1px solid var(--ui-line);
+}
+
+.handover-list__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.handover-list__row .ui-small {
+  margin: 2px 0 0;
+}

@@ -48,6 +48,8 @@ export default function Tracking() {
   // Where the current leg's route starts, remembered per stage: { stage, point }
   const [routeStart, setRouteStart] = useState(null)
   const [gpsState, setGps] = useState('waiting')
+  // The handover code typed for one stage; a new stage starts with an empty box
+  const [typed, setTyped] = useState({ stage: null, value: '' })
   const lastSentRef = useRef(0)
   const driverRef = useRef(null)
   const stageRef = useRef(null)
@@ -153,6 +155,7 @@ export default function Tracking() {
       }
     } catch (err) {
       setError(err.message || 'That didn’t work. Try again.')
+      if (err.details?.code === 'WRONG_CODE') setTyped((prev) => ({ ...prev, value: '' }))
       if (err.details?.code === 'EXPIRED') await load().catch(() => {})
       return null
     } finally {
@@ -161,7 +164,9 @@ export default function Tracking() {
   }
 
   async function handleCollect() {
-    const updated = await runStep('collect', (here, force) => collectPickup(pickup._id, here, force))
+    const updated = await runStep('collect', (here, force) =>
+      collectPickup(pickup._id, here, { force, code })
+    )
     if (updated) {
       setPickup(updated)
       setNotice('Food collected. The route now goes to the receiver.')
@@ -169,7 +174,9 @@ export default function Tracking() {
   }
 
   async function handleDeliver() {
-    const done = await runStep('deliver', (here, force) => completePickup(pickup._id, here, force))
+    const done = await runStep('deliver', (here, force) =>
+      completePickup(pickup._id, here, { force, code })
+    )
     if (done) navigate(`/receipt/${pickup.trackingId}`, { replace: true })
   }
 
@@ -182,6 +189,7 @@ export default function Tracking() {
     if (released) navigate('/delivery', { replace: true })
   }
 
+  const code = typed.stage === status ? typed.value : ''
   const stage = pickupStage(pickup)
   const toPickup = status === 'assigned'
   const target = toPickup ? pickup?.pickupLocation : pickup?.dropoffLocation
@@ -285,6 +293,27 @@ export default function Tracking() {
                         Directions in Google Maps
                       </a>
                     )}
+
+                    <label className="ui-field tracking-status__code">
+                      <span className="ui-label">
+                        {toPickup ? 'Donor’s handover code' : 'Receiver’s handover code'}
+                      </span>
+                      <input
+                        className="ui-input"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={4}
+                        placeholder="4 digits"
+                        value={code}
+                        onChange={(e) =>
+                          setTyped({ stage: status, value: e.target.value.replace(/\D/g, '').slice(0, 4) })
+                        }
+                      />
+                      <span className="ui-hint">
+                        Ask {targetName} for it when you {toPickup ? 'collect' : 'hand over'} the food. It
+                        confirms you were there.
+                      </span>
+                    </label>
 
                     {toPickup ? (
                       <button
