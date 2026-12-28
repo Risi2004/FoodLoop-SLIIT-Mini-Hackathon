@@ -348,6 +348,28 @@ test.describe('API', { skip }, () => {
     assert.match(closed.closedReason, /pickup closed/);
   });
 
+  test('receivers see the nearest food first and can save their drop-off', async () => {
+    let res = await postDonation({ expiryDate: inMinutes(400), foodName: 'Near food' });
+    assert.equal(res.status, 201);
+    const nearId = res.body._id;
+    res = await postDonation({ expiryDate: inMinutes(400), foodName: 'Far food', location: FAR_AWAY });
+    const farId = res.body._id;
+
+    res = await call('GET', `/donations?lat=${RECEIVER_SPOT.lat}&lng=${RECEIVER_SPOT.lng}`, { as: 'receiver' });
+    assert.equal(res.status, 200);
+    const order = res.body.map((d) => d._id);
+    assert.ok(order.indexOf(nearId) < order.indexOf(farId), 'nearer food first');
+    assert.ok(res.body.find((d) => d._id === nearId).distanceKm < 5);
+
+    res = await call('PUT', `/donations/${nearId}/claim`, {
+      as: 'receiver',
+      body: { quantity: 1, dropoff: { ...RECEIVER_SPOT, address: 'New kitchen' }, saveDropoff: true },
+    });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    res = await call('GET', '/donations/receiver/dropoff', { as: 'receiver' });
+    assert.deepEqual(res.body, { address: 'New kitchen', location: RECEIVER_SPOT });
+  });
+
   test('a driver can hand a job back before collecting it', async () => {
     const pickup = await claimedPickup('Soup');
     let res = await call('POST', `/pickups/${pickup._id}/confirm`, { as: 'driver' });

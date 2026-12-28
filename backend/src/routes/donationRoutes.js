@@ -8,6 +8,7 @@ const {
   getDonorDonations,
   getDonorClaims,
   getReceiverClaims,
+  getReceiverDropoff,
 } = require('../controllers/donationController');
 
 // ----- Routes -----
@@ -23,6 +24,9 @@ router.get('/mine/claims', auth, verifyDonor, getDonorClaims);
 
 // Receiver: the claims they have made
 router.get('/claims/mine', auth, verifyReceiver, getReceiverClaims);
+
+// Receiver: their default drop-off address and map point
+router.get('/receiver/dropoff', auth, verifyReceiver, getReceiverDropoff);
 
 // Receiver: Get all active donations
 router.get('/', auth, verifyReceiver, getActiveDonations);

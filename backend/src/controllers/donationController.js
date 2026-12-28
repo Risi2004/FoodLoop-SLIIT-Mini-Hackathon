@@ -12,6 +12,8 @@ const {
 } = require('../services/donationBridge.service');
 const { geocodeAddress } = require('../services/geocode.service');
 const { checkClaimWindow, checkWindow } = require('../services/deliveryWindow.service');
+const { haversineKm } = require('../utils/geo');
+const Receiver = require('../models/Receiver');
 
 /** A Date from an ISO string or date, or null when absent; NaN date when invalid. */
 function parseDate(value) {
@@ -151,7 +153,17 @@ exports.getActiveDonations = async (req, res) => {
       ],
     })
       .populate('donorId', 'businessName kitchenAddress contactPhone')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
+
+    // ?lat=&lng= (the receiver's drop-off point) lists the nearest food first
+    const from = parsePoint(req.query, 'Your location');
+    if (from) {
+      for (const d of donations) {
+        d.distanceKm = hasPoint(d.location) ? haversineKm(from, d.location) : null;
+      }
+      donations.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
+    }
     res.json(donations);
   } catch (err) {
     console.error(err);
@@ -201,6 +213,14 @@ exports.claimDonation = async (req, res) => {
       chosen ||
       (hasPoint(receiver.location) ? { lat: receiver.location.lat, lng: receiver.location.lng } : null) ||
       (await geocodeAddress(dropoffAddress));
+
+    // "Save as my usual drop-off" in the claim dialog
+    if (chosen && req.body?.saveDropoff === true) {
+      await Receiver.updateOne(
+        { _id: receiver._id },
+        { $set: { location: chosen, ...(req.body?.dropoff?.address ? { pickupAddress: dropoffAddress } : {}) } }
+      );
+    }
 
     const receiveUntil = parseDate(req.body?.receiveUntil);
     if (isBadDate(receiveUntil)) {
@@ -283,6 +303,22 @@ exports.claimDonation = async (req, res) => {
       pickupId: pickup?._id || null,
       trackingId: pickup?.trackingId || null,
       message: `Claimed ${quantity} item(s). Remaining: ${updatedDonation.remainingQuantity}`
+    });
+  } catch (err) {
+    console.error(err);
+    const status = err.statusCode || 500;
+    res.status(status).json({ error: err.message || 'Server error' });
+  }
+};
+
+// Receiver: where deliveries go by default (their saved address and map point)
+exports.getReceiverDropoff = async (req, res) => {
+  try {
+    const user = await loadAuthUser(req);
+    const receiver = await ensureReceiverForUser(user);
+    res.json({
+      address: receiver.pickupAddress || '',
+      location: hasPoint(receiver.location) ? { lat: receiver.location.lat, lng: receiver.location.lng } : null,
     });
   } catch (err) {
     console.error(err);
