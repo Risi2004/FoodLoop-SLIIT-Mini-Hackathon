@@ -2,6 +2,10 @@ const crypto = require("crypto");
 const Pickup = require("../models/Pickup");
 const Driver = require("../models/Driver");
 const DonationClaim = require("../models/DonationClaim");
+const Donation = require("../models/Donation");
+const Donor = require("../models/Donor");
+const Receiver = require("../models/Receiver");
+const User = require("../models/User");
 const ApiError = require("../utils/ApiError");
 const { haversineKm } = require("../utils/geo");
 const { checkDriverWindow } = require("./deliveryWindow.service");
@@ -337,11 +341,59 @@ async function getDriverPickups(driverId) {
   return { inTransit, completed };
 }
 
+/** The Donor and Receiver on one delivery, with their user ids and phones. */
+async function partiesOf(pickup) {
+  const [claim, donation] = await Promise.all([
+    pickup.claimId ? DonationClaim.findById(pickup.claimId).select("receiverId").lean() : null,
+    pickup.donationId ? Donation.findById(pickup.donationId).select("donorId").lean() : null,
+  ]);
+  const [receiver, donor] = await Promise.all([
+    claim ? Receiver.findById(claim.receiverId).select("userId contactPhone").lean() : null,
+    donation ? Donor.findById(donation.donorId).select("userId contactPhone").lean() : null,
+  ]);
+  return { receiver, donor };
+}
+
+/** Who the viewer is to this delivery: 'driver', 'receiver', 'donor' or null. */
+function viewerRole(pickup, parties, { driverId = null, userId = null } = {}) {
+  if (driverId && pickup.driver && String(pickup.driver._id || pickup.driver) === String(driverId)) {
+    return "driver";
+  }
+  if (!userId) return null;
+  if (parties.receiver && String(parties.receiver.userId) === String(userId)) return "receiver";
+  if (parties.donor && String(parties.donor.userId) === String(userId)) return "donor";
+  return null;
+}
+
+/** A phone number for a Donor or Receiver: their own, else their account's. */
+async function phoneOf(profile) {
+  if (!profile) return null;
+  if (profile.contactPhone) return profile.contactPhone;
+  const user = await User.findById(profile.userId).select("contactNo").lean();
+  return user?.contactNo || null;
+}
+
+/**
+ * Numbers the people on one delivery need while it's under way: the driver
+ * gets the donor's and receiver's, they get the driver's. Nobody gets any once
+ * it's over, and strangers never do.
+ */
+async function contactsFor(pickup, parties, role) {
+  if (!role || !ACTIVE_STATUSES.includes(pickup.status)) return null;
+  if (role === "driver") {
+    const [donor, receiver] = await Promise.all([phoneOf(parties.donor), phoneOf(parties.receiver)]);
+    return { donor, receiver };
+  }
+  const driver = pickup.driver?._id ? await Driver.findById(pickup.driver._id).select("contactNo").lean() : null;
+  return { driver: driver?.contactNo || null };
+}
+
 /**
  * Public tracking (the ID is printed on receipts). The driver's live position
- * is only included for the driver doing the delivery.
+ * goes only to the people on the delivery: the driver, the receiver waiting for
+ * it, and the donor while the driver is on the way to them.
  */
-async function getTrackingDetails(trackingId, viewerDriverId = null) {
+async function getTrackingDetails(trackingId, viewer = {}) {
   await expireStalePickups();
   const pickup = await Pickup.findOne({ trackingId })
     .populate("driver", "name role vehicleType vehicleNumber stats")
@@ -351,12 +403,16 @@ async function getTrackingDetails(trackingId, viewerDriverId = null) {
     throw new ApiError(404, "Tracking ID not found");
   }
 
-  const isOwnDriver =
-    viewerDriverId && pickup.driver && String(pickup.driver._id) === String(viewerDriverId);
-  if (!isOwnDriver) {
+  const parties = await partiesOf(pickup);
+  const role = viewerRole(pickup, parties, viewer);
+  const seesDriver =
+    role === "driver" || role === "receiver" || (role === "donor" && pickup.status === "assigned");
+  if (!seesDriver) {
     delete pickup.driverLocation;
     delete pickup.driverLocationAt;
   }
+  pickup.viewerRole = role;
+  pickup.contacts = await contactsFor(pickup, parties, role);
 
   return pickup;
 }

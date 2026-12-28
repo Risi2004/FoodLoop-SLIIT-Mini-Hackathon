@@ -36,10 +36,10 @@ const getMyPickups = asyncHandler(async (req, res) => {
 });
 
 const getTracking = asyncHandler(async (req, res) => {
-  const pickup = await pickupService.getTrackingDetails(
-    req.params.trackingId,
-    await viewerDriverId(req)
-  );
+  const pickup = await pickupService.getTrackingDetails(req.params.trackingId, {
+    driverId: await viewerDriverId(req),
+    userId: req.user?._id || null,
+  });
   res.json(pickup);
 });
 

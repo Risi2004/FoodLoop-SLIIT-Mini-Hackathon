@@ -551,4 +551,43 @@ test.describe('API', { skip }, () => {
     res = await call('POST', `/pickups/${next._id}/release`, { as: 'driver' });
     assert.equal(res.status, 200);
   });
+  test('the receiver and donor can follow the driver, and phone numbers go only to the people on the job', async () => {
+    await freeDriver();
+    const pickup = await claimedPickup('String hoppers');
+
+    let res = await call('POST', `/pickups/${pickup._id}/confirm`, { as: 'driver', body: FAR_AWAY });
+    assert.equal(res.status, 200);
+    const track = `/pickups/tracking/${pickup.trackingId}`;
+
+    res = await call('GET', track, { as: 'receiver' });
+    assert.equal(res.body.viewerRole, 'receiver');
+    assert.deepEqual(res.body.driverLocation, FAR_AWAY, 'the receiver sees the driver coming');
+    assert.equal(res.body.contacts.driver, '0773');
+    assert.equal(res.body.contacts.donor, undefined);
+
+    res = await call('GET', track, { as: 'donor' });
+    assert.equal(res.body.viewerRole, 'donor');
+    assert.deepEqual(res.body.driverLocation, FAR_AWAY, 'the donor sees the driver on the way to them');
+    assert.equal(res.body.contacts.driver, '0773');
+
+    res = await call('GET', track, { as: 'driver' });
+    assert.equal(res.body.viewerRole, 'driver');
+    assert.ok(res.body.contacts.donor, 'the driver can call the donor');
+    assert.ok(res.body.contacts.receiver, 'and the receiver');
+
+    res = await call('GET', track);
+    assert.equal(res.body.viewerRole, null);
+    assert.equal(res.body.contacts, null);
+    assert.equal(res.body.driverLocation, undefined);
+
+    // Once collected the donor is done; once delivered nobody gets numbers
+    res = await call('POST', `/pickups/${pickup._id}/collect`, { as: 'driver' });
+    assert.equal(res.status, 200);
+    res = await call('GET', track, { as: 'donor' });
+    assert.equal(res.body.driverLocation, undefined);
+    res = await call('POST', `/pickups/${pickup._id}/complete`, { as: 'driver' });
+    assert.equal(res.status, 200);
+    res = await call('GET', track, { as: 'receiver' });
+    assert.equal(res.body.contacts, null);
+  });
 });
