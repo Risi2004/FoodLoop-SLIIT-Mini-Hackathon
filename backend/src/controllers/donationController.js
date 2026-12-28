@@ -197,13 +197,17 @@ exports.getActiveDonations = async (req, res) => {
 };
 
 // Claim a donation (receiver only) + create the delivery Pickup for this claim.
-// Body: { quantity, dropoff?: { lat, lng, address }, receiveUntil? }
+// Body: { quantity, dropoff?: { lat, lng, address }, receiveUntil?, collection?: 'driver' | 'self' }
 exports.claimDonation = async (req, res) => {
   const quantity = Number(req.body?.quantity);
   const donationId = req.params.id;
 
   if (!Number.isFinite(quantity) || quantity <= 0) {
     return res.status(400).json({ error: 'Invalid quantity' });
+  }
+  const collection = req.body?.collection ?? 'driver';
+  if (!['driver', 'self'].includes(collection)) {
+    return res.status(400).json({ error: 'collection must be "driver" or "self"' });
   }
 
   try {
@@ -301,6 +305,7 @@ exports.claimDonation = async (req, res) => {
         ...(dropoffLocation ? { dropoffLocation } : {}),
         dropoffAddress,
         ...(receiveUntil ? { receiveUntil } : {}),
+        collection,
       });
 
       const donor = await Donor.findById(updatedDonation.donorId);
@@ -375,7 +380,11 @@ const OPEN_PICKUP = ['available', 'assigned', 'in_transit'];
 /** Pickups keyed by claim id, so each claim can show its delivery state. */
 async function pickupsByClaim(claimIds, codeField = null) {
   const pickups = await Pickup.find({ claimId: { $in: claimIds } })
-    .select(`claimId trackingId status updatedAt${codeField ? ` +${codeField}` : ''}`)
+    .select(
+      `claimId trackingId status mode pickupUntil expiresAt pickupLocation pickupApproximate updatedAt${
+        codeField ? ` +${codeField}` : ''
+      }`
+    )
     .lean();
   return new Map(pickups.map((p) => [String(p.claimId), p]));
 }
@@ -411,7 +420,12 @@ exports.getReceiverClaims = async (req, res) => {
           trackingId: pickup?.trackingId || null,
           deliveryStatus: pickup?.status || null,
           deliveryUpdatedAt: pickup?.updatedAt || null,
-          // Read out to the driver at the door; only useful until it's delivered
+          collection: pickup?.mode || c.collection || 'driver',
+          pickupUntil: pickup?.pickupUntil || pickup?.expiresAt || null,
+          pickupLocation: pickup?.pickupLocation || null,
+          pickupApproximate: Boolean(pickup?.pickupApproximate),
+          // Shown to the driver at the door, or to the donor when collecting it
+          // yourself; only useful until it's handed over
           handoverCode: OPEN_PICKUP.includes(pickup?.status) ? pickup.dropoffCode || null : null,
         };
       })
@@ -451,10 +465,15 @@ exports.getDonorClaims = async (req, res) => {
           receiverName: c.receiverId?.orgName || 'A community receiver',
           trackingId: pickups.get(String(c._id))?.trackingId || null,
           deliveryStatus: pickups.get(String(c._id))?.status || null,
-          // Read out to the driver at collection; only useful until it's collected
-          handoverCode: ['available', 'assigned'].includes(pickups.get(String(c._id))?.status)
-            ? pickups.get(String(c._id)).pickupCode || null
-            : null,
+          collection: pickups.get(String(c._id))?.mode || c.collection || 'driver',
+          pickupUntil: pickups.get(String(c._id))?.pickupUntil || pickups.get(String(c._id))?.expiresAt || null,
+          // Read out to the driver at collection; only useful until it's
+          // collected. A receiver collecting it shows the donor their code instead.
+          handoverCode:
+            pickups.get(String(c._id))?.mode !== 'self' &&
+            ['available', 'assigned'].includes(pickups.get(String(c._id))?.status)
+              ? pickups.get(String(c._id)).pickupCode || null
+              : null,
         };
       })
     );
@@ -466,10 +485,63 @@ exports.getDonorClaims = async (req, res) => {
 };
 
 const mongoose = require('mongoose');
-const { cancelUncollected } = require('../services/pickup.service');
+const { cancelUncollected, switchToSelfCollect, confirmSelfCollect } = require('../services/pickup.service');
+
+// Receiver: no driver has taken it, so fetch it yourselves instead
+exports.selfCollect = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'Claim id is invalid' });
+    }
+    const user = await loadAuthUser(req);
+    const receiver = await ensureReceiverForUser(user);
+    const claim = await DonationClaim.findOne({ _id: req.params.id, receiverId: receiver._id });
+    if (!claim) return res.status(404).json({ error: 'Claim not found' });
+    if (claim.status !== 'pending') {
+      return res.status(409).json({
+        error:
+          claim.status === 'approved'
+            ? 'A driver has already accepted this delivery.'
+            : 'This claim has already moved on.',
+      });
+    }
+    const pickup = await switchToSelfCollect(claim._id);
+    if (!pickup) return res.status(409).json({ error: 'A driver has already accepted this delivery.' });
+    res.json({ claimId: claim._id, collection: 'self', trackingId: pickup.trackingId });
+  } catch (err) {
+    sendError(res, err);
+  }
+};
+
+// Donor: a receiver collecting it themselves showed their code; hand it over
+exports.confirmCollection = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'Claim id is invalid' });
+    }
+    const code = req.body?.code;
+    if (code != null && !/^\d{4}$/.test(String(code).trim())) {
+      return res.status(400).json({ error: 'The handover code is 4 digits' });
+    }
+    const user = await loadAuthUser(req);
+    const donor = await ensureDonorForUser(user);
+    const claim = await DonationClaim.findById(req.params.id);
+    const donation = claim && (await Donation.findOne({ _id: claim.donationId, donorId: donor._id }).select('_id'));
+    if (!donation) return res.status(404).json({ error: 'Claim not found' });
+
+    const pickup = await confirmSelfCollect(claim._id, code);
+    res.json({ claimId: claim._id, status: 'delivered', trackingId: pickup.trackingId });
+  } catch (err) {
+    if (err.details) {
+      return res.status(err.statusCode).json({ error: err.message, details: err.details });
+    }
+    sendError(res, err);
+  }
+};
 
 function sendError(res, err) {
-  console.error(err);
+  // Refusals (4xx) are expected answers, not crashes
+  if (!err.statusCode || err.statusCode >= 500) console.error(err);
   res.status(err.statusCode || 500).json({ error: err.message || 'Server error' });
 }
 

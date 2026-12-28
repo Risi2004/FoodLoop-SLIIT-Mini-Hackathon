@@ -11,6 +11,8 @@ const {
   getReceiverDropoff,
   withdrawDonation,
   cancelClaim,
+  selfCollect,
+  confirmCollection,
 } = require('../controllers/donationController');
 
 // ----- Routes -----
@@ -29,6 +31,12 @@ router.post('/:id/withdraw', auth, verifyDonor, withdrawDonation);
 
 // Receiver: cancel a claim before the food is collected
 router.post('/claims/:id/cancel', auth, verifyReceiver, cancelClaim);
+
+// Receiver: fetch it yourselves when no driver has taken it
+router.post('/claims/:id/self-collect', auth, verifyReceiver, selfCollect);
+
+// Donor: hand food to a receiver who came to collect it
+router.post('/claims/:id/collected', auth, verifyDonor, confirmCollection);
 
 // Receiver: the claims they have made
 router.get('/claims/mine', auth, verifyReceiver, getReceiverClaims);

@@ -165,6 +165,7 @@ async function createPickupForClaim({ donation, claim, donor, receiver }) {
     pickupUntil: donation.pickupUntil || null,
     receiveUntil: claim.receiveUntil || null,
     status: 'available',
+    mode: claim.collection === 'self' ? 'self' : 'driver',
     ...makeHandoverCodes(),
     distanceKm,
     pickupLocation: pickupLoc,

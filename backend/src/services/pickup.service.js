@@ -100,6 +100,26 @@ function buildJourney(pickup, driverName) {
     ];
   }
 
+  if (pickup.mode === "self") {
+    return [
+      step("Donation claimed", `${pickup.itemLabel} claimed by ${recipient}`, pickup.createdAt, "done"),
+      step(
+        "Collecting from the donor",
+        `${recipient} is collecting it from ${pickup.donorName}`,
+        null,
+        stage === "completed" ? "done" : "active",
+        { tone: "blue", badge: stage === "completed" ? "" : "Self-collect" }
+      ),
+      step(
+        "Collected",
+        `Handed over to ${recipient}`,
+        pickup.deliveredAt,
+        stage === "completed" ? "done" : "pending",
+        { badge: stage === "completed" ? "Collected" : "" }
+      ),
+    ];
+  }
+
   const collected = ["in_transit", "completed"].includes(stage);
   return [
     step("Donation claimed", `${pickup.itemLabel} claimed by ${recipient}`, pickup.createdAt, "done"),
@@ -146,7 +166,7 @@ async function expireStalePickups(now = new Date()) {
     pickup.status = "expired";
     pickup.etaMinutes = 0;
     pickup.closedReason = missedPickup
-      ? `Nobody collected it before pickup closed at ${expiryText(pickup.pickupUntil)}`
+      ? `It wasn't collected before pickup closed at ${expiryText(pickup.pickupUntil)}`
       : `The food passed its expiry (${expiryText(pickup.expiresAt)}) before delivery`;
     pickup.journey = buildJourney(pickup);
     await pickup.save();
@@ -295,6 +315,7 @@ async function getAvailablePickups(near = null) {
   const now = new Date();
   const pickups = await Pickup.find({
     status: "available",
+    mode: { $ne: "self" },
     $and: [
       { $or: [{ claimId: { $ne: null } }, { donationId: null }] },
       { $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] },
@@ -468,7 +489,7 @@ async function confirmPickup(pickupId, driverId, location = null) {
     throw error;
   }
 
-  const current = await Pickup.findOne({ _id: pickupId, status: "available" });
+  const current = await Pickup.findOne({ _id: pickupId, status: "available", mode: { $ne: "self" } });
   if (!current) {
     throw new ApiError(409, "This pickup has already been taken.");
   }
@@ -494,7 +515,7 @@ async function confirmPickup(pickupId, driverId, location = null) {
 
   // Only one driver can win: the update only matches while still available
   const pickup = await Pickup.findOneAndUpdate(
-    { _id: pickupId, status: "available" },
+    { _id: pickupId, status: "available", mode: { $ne: "self" } },
     {
       status: "assigned",
       driver: driver._id,
@@ -662,7 +683,53 @@ async function completePickup(pickupId, driverId, { location = null, force = fal
   };
 }
 
+/**
+ * Before any driver accepts, the receiver can decide to fetch the food
+ * themselves. Returns the pickup, or null when a driver already has it.
+ */
+async function switchToSelfCollect(claimId) {
+  const pickup = await Pickup.findOneAndUpdate(
+    { claimId, status: "available", mode: { $ne: "self" } },
+    { mode: "self" },
+    { new: true }
+  );
+  if (!pickup) return null;
+  pickup.journey = buildJourney(pickup);
+  await pickup.save();
+  await DonationClaim.updateOne({ _id: claimId }, { collection: "self" });
+  return pickup;
+}
+
+/**
+ * The donor hands food to a receiver collecting it themselves. The receiver
+ * shows their code and the donor types it in, so the donor confirms they met.
+ */
+async function confirmSelfCollect(claimId, code) {
+  const pickup = await Pickup.findOne({ claimId, mode: "self" }).select(
+    "+pickupCode +dropoffCode +codeAttempts +codeLockedUntil"
+  );
+  if (!pickup || pickup.status !== "available") {
+    throw new ApiError(409, "This collection has already closed.");
+  }
+  if (isExpired(pickup)) {
+    await refuseExpired(pickup, "handed over");
+  }
+  // Pickups from before handover codes have none to check; the donor's word stands
+  await checkHandoverCode(pickup, "dropoffCode", code, "receiver");
+  const now = new Date();
+  pickup.status = "completed";
+  pickup.collectedAt = now;
+  pickup.deliveredAt = now;
+  pickup.etaMinutes = 0;
+  pickup.journey = buildJourney(pickup);
+  await pickup.save();
+  await syncClaimStatus(pickup, "delivered");
+  return populated(pickup._id);
+}
+
 module.exports = {
+  switchToSelfCollect,
+  confirmSelfCollect,
   ARRIVAL_RADIUS_KM,
   MAX_ACCURACY_M,
   buildJourney,

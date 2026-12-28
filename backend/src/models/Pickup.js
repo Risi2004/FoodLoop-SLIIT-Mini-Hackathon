@@ -72,6 +72,9 @@ const pickupSchema = new mongoose.Schema(
     dropoffCode: { type: String, default: null, select: false },
     codeAttempts: { type: Number, default: 0, select: false },
     codeLockedUntil: { type: Date, default: null, select: false },
+    // driver: a volunteer delivers it. self: the receiver collects it from the
+    // donor, so it never goes on the drivers' board and has no driver leg
+    mode: { type: String, enum: ["driver", "self"], default: "driver" },
     // Why a delivery ended without being delivered, for the people involved
     closedReason: { type: String, default: "", trim: true },
     status: {

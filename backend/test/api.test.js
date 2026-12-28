@@ -617,4 +617,79 @@ test.describe('API', { skip }, () => {
     res = await call('GET', track, { as: 'receiver' });
     assert.equal(res.body.contacts, null);
   });
+  // ---------- No driver: the receiver collects it ----------
+
+  test('a receiver can collect it themselves, and the donor confirms with their code', async () => {
+    await freeDriver();
+    const Donation = require('../src/models/Donation');
+    const Pickup = require('../src/models/Pickup');
+    const DonationClaim = require('../src/models/DonationClaim');
+    let res = await call('POST', '/donations', {
+      as: 'donor',
+      body: { foodName: 'Dhal', totalQuantity: 6, unit: 'portions', weightKg: 3, pickupAddress: 'Somewhere', expiryDate: tomorrow(), location: DONOR_SPOT },
+    });
+    assert.equal(res.status, 201);
+    const donationId = res.body._id;
+
+    res = await call('PUT', `/donations/${donationId}/claim`, { as: 'receiver', body: { quantity: 2, collection: 'taxi' } });
+    assert.equal(res.status, 400, 'only driver or self');
+    res = await call('PUT', `/donations/${donationId}/claim`, { as: 'receiver', body: { quantity: 2, collection: 'self' } });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    const pickupId = res.body.pickupId;
+    const claimId = res.body.claim._id;
+    assert.equal((await Pickup.findById(pickupId)).mode, 'self');
+
+    // Not a job for drivers
+    res = await call('GET', '/pickups/available', { as: 'driver' });
+    assert.ok(!res.body.pickups.some((p) => p._id === pickupId));
+    res = await call('POST', `/pickups/${pickupId}/confirm`, { as: 'driver' });
+    assert.equal(res.status, 409);
+
+    // The receiver has a code to show; the donor has none to read out
+    res = await call('GET', '/donations/claims/mine', { as: 'receiver' });
+    const mine = res.body.find((c) => c._id === claimId);
+    assert.equal(mine.collection, 'self');
+    assert.match(mine.handoverCode, /^\d{4}$/);
+    res = await call('GET', '/donations/mine/claims', { as: 'donor' });
+    const theirs = res.body.find((c) => c._id === claimId);
+    assert.equal(theirs.collection, 'self');
+    assert.equal(theirs.handoverCode, null);
+
+    res = await call('POST', `/donations/claims/${claimId}/collected`, { as: 'receiver', body: { code: mine.handoverCode } });
+    assert.equal(res.status, 403, 'the donor confirms, not the receiver');
+    res = await call('POST', `/donations/claims/${claimId}/collected`, { as: 'donor', body: {} });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.details.code, 'CODE_REQUIRED');
+    res = await call('POST', `/donations/claims/${claimId}/collected`, { as: 'donor', body: { code: mine.handoverCode === '0000' ? '1111' : '0000' } });
+    assert.equal(res.status, 409);
+    assert.equal(res.body.details.code, 'WRONG_CODE');
+    res = await call('POST', `/donations/claims/${claimId}/collected`, { as: 'donor', body: { code: mine.handoverCode } });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal((await Pickup.findById(pickupId)).status, 'completed');
+    assert.equal((await DonationClaim.findById(claimId)).status, 'delivered');
+    res = await call('POST', `/donations/claims/${claimId}/collected`, { as: 'donor', body: { code: mine.handoverCode } });
+    assert.equal(res.status, 409, 'only once');
+    assert.ok(await Donation.exists({ _id: donationId }));
+  });
+
+  test('a receiver can switch to collecting it only while no driver has it', async () => {
+    await freeDriver();
+    const Pickup = require('../src/models/Pickup');
+    const waiting = await claimedPickup('Pol roti');
+    let res = await call('POST', `/donations/claims/${waiting.claimId}/self-collect`, { as: 'donor' });
+    assert.equal(res.status, 403);
+    res = await call('POST', `/donations/claims/${waiting.claimId}/self-collect`, { as: 'receiver' });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal((await Pickup.findById(waiting._id)).mode, 'self');
+    res = await call('GET', '/pickups/available', { as: 'driver' });
+    assert.ok(!res.body.pickups.some((p) => p._id === String(waiting._id)), 'off the board');
+
+    const taken = await claimedPickup('Milk rice');
+    res = await call('POST', `/pickups/${taken._id}/confirm`, { as: 'driver' });
+    assert.equal(res.status, 200);
+    res = await call('POST', `/donations/claims/${taken.claimId}/self-collect`, { as: 'receiver' });
+    assert.equal(res.status, 409, 'a driver is already on the way');
+    res = await call('POST', `/pickups/${taken._id}/release`, { as: 'driver' });
+    assert.equal(res.status, 200);
+  });
 });
