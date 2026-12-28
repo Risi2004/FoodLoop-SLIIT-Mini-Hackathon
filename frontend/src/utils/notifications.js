@@ -6,7 +6,8 @@
 import { getActiveDonations, getClaimsOnMyDonations, getMyClaims } from '../api/donationApi'
 import axios from '../api/axiosInstance'
 import { getAvailablePickups, getMyPickups } from '../api/pickups'
-import { donationStatus, remainingOf } from './donations'
+import { clockTime, donationStatus, remainingOf } from './donations'
+import { noDriverYet } from './claims'
 import { loadLabel } from './pickups'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -22,13 +23,24 @@ async function donorItems(now) {
   const donations = Array.isArray(donationsRes.data) ? donationsRes.data : []
   const claims = Array.isArray(claimsRes.data) ? claimsRes.data : []
 
+  const noDriver = claims.filter((c) => noDriverYet(c, now)).map((c) => ({
+    id: `don-nodriver-${c._id}`,
+    title: `No driver yet for ${c.foodName}`,
+    body: `Your pickup window closes at ${clockTime(c.pickupUntil)}. ${c.receiverName} can collect it themselves.`,
+    at: new Date(now).toISOString(),
+    to: '/donor/donations',
+    tone: 'amber',
+  }))
+
   const claimed = claims.map((c) => ({
     id: `don-claim-${c._id}`,
     title: `${c.receiverName} claimed ${c.quantity} ${c.unit}`,
     body:
       c.status === 'delivered'
-        ? `Your ${c.foodName} has been delivered.`
-        : `Your ${c.foodName} will be collected by a volunteer driver.`,
+        ? `Your ${c.foodName} has been ${c.collection === 'self' ? 'collected' : 'delivered'}.`
+        : c.collection === 'self'
+          ? `${c.receiverName} will collect your ${c.foodName} themselves. Ask for their code.`
+          : `Your ${c.foodName} will be collected by a volunteer driver.`,
     at: c.claimedAt,
     to: '/donor/donations',
     tone: 'green',
@@ -60,7 +72,7 @@ async function donorItems(now) {
       tone: 'amber',
     }))
 
-  return [...soon, ...claimed, ...expired]
+  return [...noDriver, ...soon, ...claimed, ...expired]
 }
 
 async function receiverItems(now) {
@@ -80,10 +92,20 @@ async function receiverItems(now) {
     }))
 
   const updates = claims.map((c) => {
+    if (noDriverYet(c, now)) {
+      return {
+        id: `rec-nodriver-${c._id}`,
+        title: `No driver yet for ${c.foodName}`,
+        body: `Pickup closes at ${clockTime(c.pickupUntil)}. You can collect it yourselves from My claims.`,
+        at: new Date(now).toISOString(),
+        to: '/receiver/claims',
+        tone: 'amber',
+      }
+    }
     if (c.status === 'delivered') {
       return {
         id: `rec-done-${c._id}`,
-        title: `${c.foodName} was delivered`,
+        title: `${c.foodName} was ${c.collection === 'self' ? 'collected' : 'delivered'}`,
         body: `${c.quantity} ${c.unit} from ${c.donorName || 'the donor'}.`,
         at: c.deliveryUpdatedAt || c.claimedAt,
         to: c.trackingId ? `/receipt/${c.trackingId}` : '/receiver/claims',
@@ -123,7 +145,10 @@ async function receiverItems(now) {
     return {
       id: `rec-claim-${c._id}`,
       title: `You claimed ${c.foodName}`,
-      body: `${c.quantity} ${c.unit}. We’ll let you know when a driver picks it up.`,
+      body:
+        c.collection === 'self'
+          ? `${c.quantity} ${c.unit}. Collect it from ${c.donorName || 'the donor'} and show them your code.`
+          : `${c.quantity} ${c.unit}. We’ll let you know when a driver picks it up.`,
       at: c.claimedAt,
       to: '/receiver/claims',
       tone: 'blue',

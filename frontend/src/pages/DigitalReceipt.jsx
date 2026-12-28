@@ -19,11 +19,13 @@ function toReceipt(pickup) {
     issuedAt: pickup.updatedAt,
     donor: pickup.donorName,
     receiver: pickup.recipientLabel || 'Community receiver',
+    // Collected in person by the receiver: no driver and no trip to show
+    selfCollected: pickup.mode === 'self',
     driver: pickup.driver?.name || 'Volunteer driver',
     item: [pickup.itemLabel, loadLabel(pickup)].filter(Boolean).join(' · '),
     pickupAddress: pickup.locationLabel,
     vehicle,
-    distanceKm: pickup.distanceKm,
+    distanceKm: pickup.mode === 'self' ? null : pickup.distanceKm,
     // The donor's own figure; older deliveries and raw food don't have one
     meals: pickup.servings || null,
   }
@@ -121,7 +123,7 @@ export default function DigitalReceipt() {
               </span>
               <p className="receipt__brand">FoodLoop delivery receipt</p>
               <h1 className="receipt__title">
-                {receipt.delivered ? 'Delivered' : 'Not delivered yet'}
+                {receipt.delivered ? (receipt.selfCollected ? 'Collected' : 'Delivered') : 'Not delivered yet'}
               </h1>
               <p className="ui-small">
                 {receipt.id}
@@ -150,12 +152,12 @@ export default function DigitalReceipt() {
                 <dd>{receipt.donor}</dd>
               </div>
               <div>
-                <dt>Delivered to</dt>
+                <dt>{receipt.selfCollected ? 'Collected for' : 'Delivered to'}</dt>
                 <dd>{receipt.receiver}</dd>
               </div>
               <div>
-                <dt>Driver</dt>
-                <dd>{receipt.driver}</dd>
+                <dt>{receipt.selfCollected ? 'Collected by' : 'Driver'}</dt>
+                <dd>{receipt.selfCollected ? `${receipt.receiver}, in person` : receipt.driver}</dd>
               </div>
               {receipt.pickupAddress && (
                 <div>
