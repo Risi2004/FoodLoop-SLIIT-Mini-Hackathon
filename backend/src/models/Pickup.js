@@ -34,6 +34,14 @@ const pickupSchema = new mongoose.Schema(
     donorName: { type: String, required: true, trim: true },
     itemLabel: { type: String, required: true, trim: true },
     weightKg: { type: Number, required: true, min: 0 },
+    // True for pickups made before donors gave a weight: weightKg was guessed
+    // from the unit and shouldn't be shown as a real figure
+    weightEstimated: { type: Boolean, default: false },
+    // What the receiver claimed, as the donor described it ("10 boxes")
+    itemQuantity: { type: Number, default: null },
+    itemUnit: { type: String, default: "", trim: true },
+    // How many people this share feeds, from the donor; null when not given
+    servings: { type: Number, default: null },
     distanceKm: { type: Number, default: 0, min: 0 },
     locationLabel: { type: String, default: "", trim: true },
     recipientLabel: { type: String, default: "", trim: true },

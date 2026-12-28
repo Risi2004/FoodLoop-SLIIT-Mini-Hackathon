@@ -46,6 +46,25 @@ function normalizeExpiryDate(expiryDate) {
   return parsed;
 }
 
+/**
+ * This claim's share of what the donor said: the donation's weight and
+ * servings split by quantity. Donations from before donors gave a weight fall
+ * back to a rough guess from the unit, flagged so it isn't shown as real.
+ */
+function shareOf(donation, quantity) {
+  const total = Number(donation.totalQuantity) || 0;
+  const part = total > 0 ? Math.min(1, Number(quantity) / total) : 1;
+  if (Number(donation.weightKg) > 0) {
+    return {
+      weightKg: Math.max(0.1, Number((donation.weightKg * part).toFixed(1))),
+      weightEstimated: false,
+      servings: Number(donation.servings) > 0 ? Math.max(1, Math.round(donation.servings * part)) : null,
+    };
+  }
+  return { weightKg: estimateWeightKg(quantity, donation.unit), weightEstimated: true, servings: null };
+}
+
+/** Rough weight from the unit, only for donations made before donors gave one. */
 function estimateWeightKg(quantity, unit) {
   const qty = Math.max(0.1, Number(quantity) || 1);
   const u = String(unit || 'pieces').toLowerCase();
@@ -136,7 +155,9 @@ async function createPickupForClaim({ donation, claim, donor, receiver }) {
     claimId: claim._id,
     donorName: donor?.businessName || 'FoodLoop Donor',
     itemLabel,
-    weightKg: estimateWeightKg(claim.claimedQuantity, donation.unit),
+    ...shareOf(donation, claim.claimedQuantity),
+    itemQuantity: claim.claimedQuantity,
+    itemUnit: donation.unit,
     locationLabel: donation.pickupAddress || 'Pickup location TBC',
     recipientLabel,
     expiresAt: normalizeExpiryDate(donation.expiryDate),
@@ -190,6 +211,7 @@ async function createPickupForClaim({ donation, claim, donor, receiver }) {
 }
 
 module.exports = {
+  shareOf,
   normalizeExpiryDate,
   createPickupForClaim,
 };

@@ -621,7 +621,8 @@ async function completePickup(pickupId, driverId, { location = null, force = fal
   const here = readLocation(location);
   checkArrival(pickup.dropoffLocation, here, verified || force || pickup.dropoffApproximate, "drop-off");
 
-  const mealsSaved = Math.max(1, Math.round((pickup.weightKg || 1) * 2));
+  // Only the donor's own figure counts as meals; nothing is invented
+  const mealsSaved = pickup.servings || 0;
   // The trip is the donor-to-receiver leg; distanceKm held the distance still to go
   const tripKm =
     haversineKm(pickup.pickupLocation, pickup.dropoffLocation) ?? pickup.distanceKm ?? 0;
@@ -656,8 +657,7 @@ async function completePickup(pickupId, driverId, { location = null, force = fal
     ...completed,
     impact: {
       distanceKm: traveledKm,
-      peopleFed: mealsSaved,
-      methaneSavedKg: Number(((pickup.weightKg || 1) * 0.05).toFixed(2)),
+      peopleFed: pickup.servings || null,
     },
   };
 }

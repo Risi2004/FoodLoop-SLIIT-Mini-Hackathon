@@ -40,6 +40,15 @@ const hasPoint = (p) => Number.isFinite(p?.lat) && Number.isFinite(p?.lng);
 
 // Food must be safe for at least this long after posting to be worth listing
 const MIN_SHELF_MINUTES = 45;
+const MAX_WEIGHT_KG = 2000;
+const MAX_SERVINGS = 10000;
+
+/** A positive number from the form, null when left empty, NaN when invalid. */
+function optionalNumber(value) {
+  if (value == null || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : NaN;
+}
 
 async function loadAuthUser(req) {
   if (req.user?._id && req.user.email) return req.user;
@@ -86,6 +95,20 @@ exports.createDonation = async (req, res) => {
       return res.status(400).json({ error: badQuantity });
     }
 
+    // Food sold by the kilo already says its weight
+    let weightKg = optionalNumber(req.body?.weightKg);
+    if (weightKg == null && unit === 'kg') weightKg = totalQuantity;
+    if (weightKg == null) {
+      return res.status(400).json({ error: 'Give the approximate total weight in kg' });
+    }
+    if (Number.isNaN(weightKg) || weightKg <= 0 || weightKg > MAX_WEIGHT_KG) {
+      return res.status(400).json({ error: `Weight must be between 0 and ${MAX_WEIGHT_KG} kg` });
+    }
+    const servings = optionalNumber(req.body?.servings);
+    if (servings != null && (!Number.isInteger(servings) || servings < 1 || servings > MAX_SERVINGS)) {
+      return res.status(400).json({ error: `"Feeds about" must be a whole number from 1 to ${MAX_SERVINGS}` });
+    }
+
     // Expiry is a date and time; a bare date still means the end of that day
     const now = new Date();
     const expiryDate = normalizeExpiryDate(req.body?.expiryDate);
@@ -127,7 +150,9 @@ exports.createDonation = async (req, res) => {
       expiryDate,
       pickupFrom,
       pickupUntil,
-      unit
+      unit,
+      weightKg: Number(weightKg.toFixed(1)),
+      ...(servings != null ? { servings } : {}),
     });
     await donation.save();
 

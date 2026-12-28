@@ -7,6 +7,10 @@ const DonationSchema = new mongoose.Schema({
   totalQuantity: { type: Number, required: true },
   remainingQuantity: { type: Number, required: true },
   unit: { type: String, default: 'pieces' },
+  // The donor's own estimates: a unit can't say how heavy food is or how many
+  // it feeds. servings is optional, since not everything is a ready meal.
+  weightKg: Number,
+  servings: Number,
   pickupAddress: { type: String, required: true },
   // Geocoded from pickupAddress; absent when the address could not be resolved
   location: { lat: Number, lng: Number },

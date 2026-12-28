@@ -161,7 +161,7 @@ test.describe('API', { skip }, () => {
     const Pickup = require('../src/models/Pickup');
     let res = await call('POST', '/donations', {
       as: 'donor',
-      body: { foodName, totalQuantity: 10, unit: 'portions', pickupAddress: 'Somewhere', expiryDate: tomorrow() },
+      body: { foodName, totalQuantity: 10, unit: 'portions', weightKg: 5, servings: 10, pickupAddress: 'Somewhere', expiryDate: tomorrow() },
     });
     assert.equal(res.status, 201, JSON.stringify(res.body));
     await Donation.updateOne({ _id: res.body._id }, { location: DONOR_SPOT });
@@ -178,7 +178,7 @@ test.describe('API', { skip }, () => {
 
   test('donations and claims refuse bad units, quantities and expired food', async () => {
     const Donation = require('../src/models/Donation');
-    const base = { foodName: 'Rice', pickupAddress: 'Somewhere', expiryDate: tomorrow() };
+    const base = { foodName: 'Rice', weightKg: 3, pickupAddress: 'Somewhere', expiryDate: tomorrow() };
 
     let res = await call('POST', '/donations', { as: 'donor', body: { ...base, totalQuantity: 2.5, unit: 'boxes' } });
     assert.equal(res.status, 400);
@@ -198,6 +198,33 @@ test.describe('API', { skip }, () => {
     res = await call('PUT', `/donations/${id}/claim`, { as: 'receiver', body: { quantity: 1 } });
     assert.equal(res.status, 409);
     assert.match(res.body.error, /expired/i);
+  });
+
+  test("weights and meals come from the donor, split by each claim's share", async () => {
+    const base = { foodName: 'Rice packets', pickupAddress: 'Somewhere', expiryDate: tomorrow(), location: DONOR_SPOT };
+    let res = await call('POST', '/donations', { as: 'donor', body: { ...base, totalQuantity: 10, unit: 'boxes' } });
+    assert.equal(res.status, 400, 'a weight is needed');
+    assert.match(res.body.error, /weight/);
+    res = await call('POST', '/donations', { as: 'donor', body: { ...base, totalQuantity: 10, unit: 'boxes', weightKg: -1 } });
+    assert.equal(res.status, 400);
+    res = await call('POST', '/donations', { as: 'donor', body: { ...base, totalQuantity: 10, unit: 'boxes', weightKg: 3, servings: 2.5 } });
+    assert.equal(res.status, 400, 'half a person');
+    res = await call('POST', '/donations', { as: 'donor', body: { ...base, totalQuantity: 4, unit: 'kg' } });
+    assert.equal(res.status, 201, 'kg is its own weight');
+    assert.equal(res.body.weightKg, 4);
+
+    // 10 rice packets, 3 kg, feeding 10: a claim of 4 is 1.2 kg and 4 meals
+    res = await call('POST', '/donations', { as: 'donor', body: { ...base, totalQuantity: 10, unit: 'boxes', weightKg: 3, servings: 10 } });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    res = await call('PUT', `/donations/${res.body._id}/claim`, { as: 'receiver', body: { quantity: 4 } });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    const Pickup = require('../src/models/Pickup');
+    const pickup = await Pickup.findById(res.body.pickupId).lean();
+    assert.equal(pickup.weightKg, 1.2);
+    assert.equal(pickup.servings, 4);
+    assert.equal(pickup.weightEstimated, false);
+    assert.equal(pickup.itemQuantity, 4);
+    assert.equal(pickup.itemUnit, 'boxes');
   });
 
   test('a delivery goes driver -> donor -> receiver, with arrival checks', async () => {
@@ -327,7 +354,7 @@ test.describe('API', { skip }, () => {
   async function postDonation(body) {
     return call('POST', '/donations', {
       as: 'donor',
-      body: { foodName: 'Rice', totalQuantity: 5, unit: 'portions', pickupAddress: 'Somewhere', location: DONOR_SPOT, ...body },
+      body: { foodName: 'Rice', totalQuantity: 5, unit: 'portions', weightKg: 2, pickupAddress: 'Somewhere', location: DONOR_SPOT, ...body },
     });
   }
 
