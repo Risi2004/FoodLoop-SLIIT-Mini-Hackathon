@@ -60,7 +60,7 @@ export default function Tracking() {
   const hasGps = typeof navigator !== 'undefined' && Boolean(navigator.geolocation)
   const gps = hasGps ? gpsState : 'off'
   // Each leg plans its route afresh from wherever the driver is
-  const routeFrom = routeStart?.stage === status ? routeStart.point : null
+  const routeFrom = routeStart && status && routeStart.stage === status ? routeStart.point : null
   useEffect(() => {
     stageRef.current = status
   }, [status])
@@ -190,7 +190,7 @@ export default function Tracking() {
     if (released) navigate('/delivery', { replace: true })
   }
 
-  const code = typed.stage === status ? typed.value : ''
+  const code = status && typed.stage === status ? typed.value : ''
   const stage = pickupStage(pickup)
   const toPickup = status === 'assigned'
   const target = toPickup ? pickup?.pickupLocation : pickup?.dropoffLocation
