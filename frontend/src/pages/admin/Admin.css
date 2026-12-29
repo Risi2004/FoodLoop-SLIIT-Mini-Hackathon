@@ -89,3 +89,130 @@
 .admin-list .ui-small {
   color: var(--ui-muted);
 }
+
+/* ---------- Account review ---------- */
+
+.admin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.admin-filters__role.ui-input {
+  width: auto;
+  min-width: 160px;
+}
+
+.admin-page__row-skeleton {
+  height: 96px;
+  margin-bottom: 12px;
+}
+
+.admin-accounts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.admin-account {
+  display: grid;
+  gap: 14px;
+}
+
+.admin-account__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-account__name {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.admin-account__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 6px;
+  color: var(--ui-muted);
+}
+
+.admin-account__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.admin-account__details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px 20px;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.admin-account__details dt {
+  font-size: 0.75rem;
+  color: var(--ui-muted);
+}
+
+.admin-account__details dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-account__details a {
+  color: var(--ui-ink);
+}
+
+.admin-account__docs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--ui-muted);
+}
+
+.admin-account__doc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-pill);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ui-ink);
+}
+
+.admin-account__doc:hover {
+  border-color: var(--ui-green);
+  color: var(--ui-green);
+}
+
+.admin-account__note {
+  color: var(--ui-muted);
+}
+
+.admin-account__reason {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ui-line);
+}
+
+.admin-account__reason textarea {
+  height: auto;
+  padding-block: 10px;
+  resize: vertical;
+}
