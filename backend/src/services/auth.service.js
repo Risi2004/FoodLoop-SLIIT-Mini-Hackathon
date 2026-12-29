@@ -3,7 +3,7 @@ const r2Service = require('./r2.service');
 const tokenService = require('./token.service');
 const ApiError = require('../utils/ApiError');
 const crypto = require('crypto');
-const { USER_ROLES } = require('../config/constants');
+const { USER_ROLES, ACCOUNT_STATUS } = require('../config/constants');
 const driverService = require('./driver.service');
 const {
   ensureDonorForUser,
@@ -61,7 +61,9 @@ class AuthService {
       password: userData.password,
       contactNo: userData.contactNo.trim(),
       address: userData.address.trim(),
-      profilePhoto: profilePhotoData
+      profilePhoto: profilePhotoData,
+      // An admin checks every new account before it can post, claim or deliver
+      status: ACCOUNT_STATUS.PENDING
     };
 
     // Attach role-specific properties
@@ -147,8 +149,11 @@ class AuthService {
       await User.updateOne({ _id: user._id }, { failedLogins: 0, lockUntil: null });
     }
 
-    if (user.status === 'SUSPENDED') {
-      throw new ApiError(403, 'Your account has been suspended. Please contact FoodLoop support.');
+    // Pending and rejected accounts may sign in to see where they stand;
+    // suspended ones may not
+    if (user.status === ACCOUNT_STATUS.SUSPENDED) {
+      const why = user.reviewNote ? ` Reason: ${user.reviewNote}` : '';
+      throw new ApiError(403, `Your account has been suspended.${why} Please contact FoodLoop support.`);
     }
 
     const token = tokenService.generateToken(user);
