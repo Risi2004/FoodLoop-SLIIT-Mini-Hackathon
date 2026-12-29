@@ -11,7 +11,7 @@ import './Layout.css'
  */
 export default function SmartLayout() {
   const role = (authService.getRole() || '').toUpperCase()
-  const isRole = ['DRIVER', 'DONOR', 'RECEIVER'].includes(role)
+  const isRole = ['DRIVER', 'DONOR', 'RECEIVER', 'ADMIN'].includes(role)
 
   if (isRole) {
     return (

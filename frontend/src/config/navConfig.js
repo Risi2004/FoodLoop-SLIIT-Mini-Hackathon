@@ -18,6 +18,11 @@ export const RECEIVER_NAV = [
   { to: '/receiver/claims', label: 'My claims' },
 ]
 
+export const ADMIN_NAV = [
+  { to: '/admin', label: 'Overview', end: true },
+  { to: '/admin/users', label: 'Accounts' },
+]
+
 const ABOUT_LINK = { to: '/about', label: 'About' }
 const CONTACT_LINK = { to: '/contact', label: 'Contact' }
 
@@ -52,6 +57,13 @@ export const ROLE_CONFIG = {
     home: '/receiver',
     profile: '/receiver/profile',
     notifications: '/receiver/notifications',
+  }),
+  // Admins have no profile or notifications pages of their own
+  ADMIN: roleConfig(ADMIN_NAV, {
+    label: 'Admin',
+    home: '/admin',
+    profile: null,
+    notifications: null,
   }),
 }
 
