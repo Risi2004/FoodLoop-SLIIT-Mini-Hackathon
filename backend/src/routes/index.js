@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 
 const authRoutes = require('./auth.routes');
+const { requireApproved } = require('../middleware/approval.middleware');
 const donorRoutes = require('./donorRoutes');
 const receiverRoutes = require('./receiverRoutes');
 const donationRoutes = require('./donationRoutes');
@@ -21,10 +22,11 @@ router.get('/health', (req, res) => {
 router.use('/auth', authRoutes);
 router.use('/donors', donorRoutes);
 router.use('/receivers', receiverRoutes);
-router.use('/donations', donationRoutes);
+// Accounts waiting for approval can look but not act on food or deliveries
+router.use('/donations', requireApproved, donationRoutes);
 
 // Driver management Routes
-router.use('/pickups', pickupRoutes);
+router.use('/pickups', requireApproved, pickupRoutes);
 router.use('/drivers', driverRoutes);
 
 module.exports = router;
