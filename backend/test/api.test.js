@@ -19,6 +19,8 @@ test.describe('API', { skip }, () => {
 
   test.before(async () => {
     process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
+    // Many logins from one address; the limits have their own test
+    process.env.RATE_LIMIT_DISABLED = 'true';
     mongoose = require('mongoose');
     const User = require('../src/models/User');
     const app = require('../src/app');
