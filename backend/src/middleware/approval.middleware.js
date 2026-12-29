@@ -1,6 +1,5 @@
 const tokenService = require('../services/token.service');
 const User = require('../models/User');
-const ApiError = require('../utils/ApiError');
 const { ACCOUNT_STATUS } = require('../config/constants');
 
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -38,7 +37,10 @@ const requireApproved = async (req, res, next) => {
   if (status === ACCOUNT_STATUS.VERIFIED) return next();
   if (status !== ACCOUNT_STATUS.SUSPENDED && READ_METHODS.has(req.method)) return next();
 
-  return next(new ApiError(403, MESSAGES[status] || MESSAGES[ACCOUNT_STATUS.PENDING]));
+  // Sent as both `message` (ApiError routes) and `error` (the donation routes'
+  // older shape), so every screen shows the reason instead of a generic failure
+  const message = MESSAGES[status] || MESSAGES[ACCOUNT_STATUS.PENDING];
+  return res.status(403).json({ success: false, statusCode: 403, message, error: message });
 };
 
 module.exports = { requireApproved };

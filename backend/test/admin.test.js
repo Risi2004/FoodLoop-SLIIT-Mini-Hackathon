@@ -74,6 +74,7 @@ test.describe('Account approval', { skip }, () => {
     const post = await call('POST', '/donations', { as: 'new', body: {} });
     assert.equal(post.status, 403);
     assert.match(post.body.message, /waiting for approval/);
+    assert.equal(post.body.error, post.body.message, 'donation screens read `error`');
   });
 
   test('accounts from before approval keep working', async () => {
