@@ -58,6 +58,31 @@ test.describe('API', { skip }, () => {
     return { status: res.status, body: await res.json().catch(() => ({})) };
   }
 
+  test('five wrong passwords pause sign-in for that account', async () => {
+    const User = require('../src/models/User');
+    await User.create({ role: 'DONOR', email: 'locked@example.com', password: 'pass1234', businessName: 'Lock Bakery', donorType: 'Bakery', contactNo: '0779', address: 'Lock road' });
+    const login = (password) => call('POST', '/auth/login', { body: { email: 'locked@example.com', password } });
+
+    for (let i = 1; i <= 4; i += 1) {
+      assert.equal((await login('wrong-pass')).status, 401, `attempt ${i}`);
+    }
+    let res = await login('wrong-pass');
+    assert.equal(res.status, 429, 'the fifth wrong password locks it');
+    assert.match(res.body.message, /paused for 15 min/);
+    res = await login('pass1234');
+    assert.equal(res.status, 429, 'even the right password waits');
+
+    // Once the pause is over the right password works, and the count starts again
+    await User.updateOne({ email: 'locked@example.com' }, { lockUntil: new Date(Date.now() - 1000) });
+    res = await login('pass1234');
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.data.user.failedLogins, undefined, 'never sent to the browser');
+    assert.equal(res.body.data.user.lockUntil, undefined);
+    const stored = await User.findOne({ email: 'locked@example.com' }).select('+failedLogins +lockUntil').lean();
+    assert.equal(stored.failedLogins, 0);
+    assert.equal(stored.lockUntil, null);
+  });
+
   test('login rejects a wrong password', async () => {
     const res = await call('POST', '/auth/login', { body: { email: 'donor@example.com', password: 'nope' } });
     assert.equal(res.status, 401);
