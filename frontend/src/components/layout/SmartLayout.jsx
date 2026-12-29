@@ -3,6 +3,7 @@ import authService from '../../services/auth.service'
 import Navbar from '../common/Navbar'
 import Header from './Header'
 import Footer from './Footer'
+import ApprovalBanner from './ApprovalBanner'
 import './Layout.css'
 
 /**
@@ -17,6 +18,7 @@ export default function SmartLayout() {
     return (
       <div className="fl-layout ui-page">
         <Header role={role} />
+        <ApprovalBanner />
         <main className="fl-layout__main">
           <PageOutlet />
         </main>

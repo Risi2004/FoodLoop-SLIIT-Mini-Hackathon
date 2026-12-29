@@ -1,0 +1,31 @@
+.approval-banner {
+  /* Same amber as .ui-badge--amber */
+  background: #f6ecd6;
+  color: #7a5412;
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.approval-banner--rejected {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+
+.approval-banner__inner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding-block: 12px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.approval-banner__inner svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.approval-banner a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
