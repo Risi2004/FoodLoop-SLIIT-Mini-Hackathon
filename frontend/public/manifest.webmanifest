@@ -1,0 +1,10 @@
+{
+  "name": "FoodLoop",
+  "short_name": "FoodLoop",
+  "description": "Surplus food from donors to community receivers, carried by volunteer drivers.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8f8f5",
+  "theme_color": "#46653f",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

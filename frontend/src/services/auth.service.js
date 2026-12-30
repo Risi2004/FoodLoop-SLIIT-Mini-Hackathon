@@ -1,3 +1,5 @@
+import { unlinkPush } from '../utils/push';
+
 // Accepts either VITE_API_BASE_URL (full, incl. /api) or VITE_API_URL (server root),
 // and always normalises to a single trailing /api segment.
 function resolveApiBase() {
@@ -244,6 +246,8 @@ class AuthService {
   async logout() {
     const token = this.getToken();
     if (token) {
+      // While still signed in: this device stops getting this account's alerts
+      await unlinkPush();
       try {
         await fetch(`${API_BASE_URL}/auth/logout`, {
           method: 'POST',
