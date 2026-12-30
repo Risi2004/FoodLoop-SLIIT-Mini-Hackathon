@@ -120,7 +120,10 @@ const UserSchema = new mongoose.Schema({
 
   // Password Reset Tokens
   resetPasswordToken: String,
-  resetPasswordExpire: Date
+  resetPasswordExpire: Date,
+  // Wrong passwords in a row, and when the account opens again after too many
+  failedLogins: { type: Number, default: 0, select: false },
+  lockUntil: { type: Date, default: null, select: false }
 }, {
   timestamps: true,
   toJSON: {
@@ -128,6 +131,8 @@ const UserSchema = new mongoose.Schema({
       delete ret.password;
       delete ret.resetPasswordToken;
       delete ret.resetPasswordExpire;
+      delete ret.failedLogins;
+      delete ret.lockUntil;
       delete ret.dismissedNotifications;
       delete ret.__v;
       return ret;
