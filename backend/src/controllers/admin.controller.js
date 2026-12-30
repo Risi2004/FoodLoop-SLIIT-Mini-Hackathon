@@ -1,0 +1,36 @@
+const adminService = require('../services/admin.service');
+const ApiResponse = require('../utils/ApiResponse');
+const asyncHandler = require('../utils/asyncHandler');
+
+/**
+ * @route  GET /api/admin/accounts?status=PENDING&role=DRIVER
+ * @access Private (ADMIN)
+ */
+const listAccounts = asyncHandler(async (req, res) => {
+  const accounts = await adminService.listAccounts({
+    status: req.query.status ? String(req.query.status).toUpperCase() : undefined,
+    role: req.query.role ? String(req.query.role).toUpperCase() : undefined,
+  });
+  res.status(200).json(new ApiResponse(200, { accounts }, 'Accounts retrieved.'));
+});
+
+/**
+ * @route  POST /api/admin/accounts/:id/:action   (approve | reject | suspend | reinstate)
+ * @body   { reason } — required to reject or suspend
+ * @access Private (ADMIN)
+ */
+const reviewAccount = asyncHandler(async (req, res) => {
+  const user = await adminService.reviewAccount(req.params.id, req.params.action, req.body?.reason);
+  res.status(200).json(new ApiResponse(200, { user }, 'Account updated.'));
+});
+
+/**
+ * @route  GET /api/admin/overview
+ * @access Private (ADMIN)
+ */
+const getOverview = asyncHandler(async (req, res) => {
+  const overview = await adminService.overview();
+  res.status(200).json(new ApiResponse(200, overview, 'Overview retrieved.'));
+});
+
+module.exports = { listAccounts, reviewAccount, getOverview };

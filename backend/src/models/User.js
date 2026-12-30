@@ -51,11 +51,16 @@ const UserSchema = new mongoose.Schema({
     type: FileAttachmentSchema,
     default: null
   },
+  // New sign-ups start PENDING until an admin reviews them. The default stays
+  // VERIFIED so accounts made before approval existed keep working.
   status: {
     type: String,
     enum: Object.values(ACCOUNT_STATUS),
     default: ACCOUNT_STATUS.VERIFIED
   },
+  // The admin's reason when an account is rejected or suspended, shown to its owner
+  reviewNote: { type: String, trim: true, default: '' },
+  reviewedAt: { type: Date, default: null },
   profileId: {
     type: mongoose.Schema.Types.ObjectId,
     refPath: 'role'
