@@ -1,0 +1,61 @@
+.report-problem__who {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.report-problem__choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-sm);
+  cursor: pointer;
+}
+
+.report-problem__choice.is-on {
+  border-color: var(--ui-green);
+  background: var(--ui-green-soft);
+}
+
+.report-problem__choice input {
+  accent-color: var(--ui-green);
+}
+
+.report-problem__choice > span {
+  display: grid;
+  gap: 1px;
+}
+
+.report-problem__choice strong {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.report-problem__choice .ui-small {
+  color: var(--ui-muted);
+}
+
+.report-problem__details {
+  height: auto;
+  padding-block: 10px;
+  resize: vertical;
+}
+
+.report-problem__sent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ui-green-strong);
+}
+
+@media print {
+  .report-problem__open,
+  .report-problem__sent {
+    display: none;
+  }
+}

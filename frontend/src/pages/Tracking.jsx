@@ -27,6 +27,7 @@ import { ageLabel, directionsUrl, distanceKm, fromPosition, isPoint } from '../u
 import { formatKm, pickupStage, loadLabel } from '../utils/pickups'
 import './Tracking.css'
 import SafetyTags from '../components/ui/SafetyTags'
+import ReportProblem from '../components/delivery/ReportProblem'
 
 const VEHICLES = { scooter: 'Scooter', motorcycle: 'Motorcycle', car: 'Car', truck: 'Truck' }
 // Fixes rougher than this are wi-fi or cell-tower guesses, not GPS
@@ -237,10 +238,13 @@ export default function Tracking() {
           }
           back={{ to: '/my-pickups', label: 'My pickups' }}
           actions={
-            <Link to="/contact" className="ui-btn ui-btn--outline ui-btn--sm">
-              <LifeBuoy size={15} strokeWidth={1.8} />
-              Get help
-            </Link>
+            <>
+              <ReportProblem pickup={pickup} />
+              <Link to="/contact" className="ui-btn ui-btn--outline ui-btn--sm">
+                <LifeBuoy size={15} strokeWidth={1.8} />
+                Get help
+              </Link>
+            </>
           }
         />
 
