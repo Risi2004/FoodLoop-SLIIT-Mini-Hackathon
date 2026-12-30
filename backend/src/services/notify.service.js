@@ -64,10 +64,9 @@ async function markRead(userId, ids = null) {
 /** Hide notifications from the list; they also count as read. */
 async function dismiss(userId, ids) {
   const now = new Date();
-  await Notification.updateMany(
-    { userId, _id: { $in: ids } },
-    [{ $set: { dismissedAt: now, readAt: { $ifNull: ['$readAt', now] } } }]
-  );
+  const mine = { userId, _id: { $in: ids } };
+  await Notification.updateMany({ ...mine, readAt: null }, { readAt: now });
+  await Notification.updateMany(mine, { dismissedAt: now });
 }
 
 /** Which kinds alert this account's devices, and how far "near you" reaches. */
