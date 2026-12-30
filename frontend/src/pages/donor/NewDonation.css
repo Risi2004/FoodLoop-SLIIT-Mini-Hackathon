@@ -109,3 +109,77 @@
     position: static;
   }
 }
+
+/* ---------- Food safety ---------- */
+
+.new-donation__allergens {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.new-donation__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.new-donation__chip {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-pill);
+  background: var(--ui-surface);
+  font-family: var(--ui-font);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ui-ink-2);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.new-donation__chip:hover {
+  border-color: var(--ui-ink-2);
+}
+
+.new-donation__chip.is-on {
+  background: #f6ecd6;
+  border-color: #c08a2b;
+  color: #7a5412;
+}
+
+.new-donation__chip--none.is-on {
+  background: var(--ui-green-soft);
+  border-color: var(--ui-green);
+  color: var(--ui-green-strong);
+}
+
+.new-donation__cold {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-sm);
+  cursor: pointer;
+}
+
+.new-donation__cold input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--ui-green);
+  flex-shrink: 0;
+}
+
+.new-donation__cold > span {
+  display: grid;
+  gap: 2px;
+}
+
+.new-donation__cold strong {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
