@@ -4,6 +4,7 @@ const router = express.Router();
 const authRoutes = require('./auth.routes');
 const { requireApproved } = require('../middleware/approval.middleware');
 const adminRoutes = require('./admin.routes');
+const notificationRoutes = require('./notification.routes');
 const donorRoutes = require('./donorRoutes');
 const receiverRoutes = require('./receiverRoutes');
 const donationRoutes = require('./donationRoutes');
@@ -24,6 +25,8 @@ router.get('/health', (req, res) => {
 router.use('/auth', authRoutes);
 // Account review and the admin overview
 router.use('/admin', adminRoutes);
+// Each account's notifications, alert settings and devices
+router.use('/notifications', notificationRoutes);
 router.use('/donors', donorRoutes);
 router.use('/receivers', receiverRoutes);
 // Accounts waiting for approval can look but not act on food or deliveries
