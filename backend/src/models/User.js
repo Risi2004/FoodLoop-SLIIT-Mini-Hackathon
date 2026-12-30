@@ -51,11 +51,16 @@ const UserSchema = new mongoose.Schema({
     type: FileAttachmentSchema,
     default: null
   },
+  // New sign-ups start PENDING until an admin reviews them. The default stays
+  // VERIFIED so accounts made before approval existed keep working.
   status: {
     type: String,
     enum: Object.values(ACCOUNT_STATUS),
     default: ACCOUNT_STATUS.VERIFIED
   },
+  // The admin's reason when an account is rejected or suspended, shown to its owner
+  reviewNote: { type: String, trim: true, default: '' },
+  reviewedAt: { type: Date, default: null },
   profileId: {
     type: mongoose.Schema.Types.ObjectId,
     refPath: 'role'
@@ -120,7 +125,10 @@ const UserSchema = new mongoose.Schema({
 
   // Password Reset Tokens
   resetPasswordToken: String,
-  resetPasswordExpire: Date
+  resetPasswordExpire: Date,
+  // Wrong passwords in a row, and when the account opens again after too many
+  failedLogins: { type: Number, default: 0, select: false },
+  lockUntil: { type: Date, default: null, select: false }
 }, {
   timestamps: true,
   toJSON: {
@@ -128,6 +136,8 @@ const UserSchema = new mongoose.Schema({
       delete ret.password;
       delete ret.resetPasswordToken;
       delete ret.resetPasswordExpire;
+      delete ret.failedLogins;
+      delete ret.lockUntil;
       delete ret.dismissedNotifications;
       delete ret.__v;
       return ret;

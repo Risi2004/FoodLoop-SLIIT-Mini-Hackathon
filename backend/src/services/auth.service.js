@@ -3,12 +3,16 @@ const r2Service = require('./r2.service');
 const tokenService = require('./token.service');
 const ApiError = require('../utils/ApiError');
 const crypto = require('crypto');
-const { USER_ROLES } = require('../config/constants');
+const { USER_ROLES, ACCOUNT_STATUS } = require('../config/constants');
 const driverService = require('./driver.service');
 const {
   ensureDonorForUser,
   ensureReceiverForUser,
 } = require('./roleProfile.service');
+
+// Wrong passwords in a row before sign-in pauses, and for how long
+const MAX_FAILED_LOGINS = 5;
+const LOCK_MINUTES = 15;
 
 class AuthService {
   /**
@@ -57,7 +61,9 @@ class AuthService {
       password: userData.password,
       contactNo: userData.contactNo.trim(),
       address: userData.address.trim(),
-      profilePhoto: profilePhotoData
+      profilePhoto: profilePhotoData,
+      // An admin checks every new account before it can post, claim or deliver
+      status: ACCOUNT_STATUS.PENDING
     };
 
     // Attach role-specific properties
@@ -104,19 +110,50 @@ class AuthService {
    * Authenticate user by email & password
    */
   async login(emailOrUsername, password) {
-    const user = await User.findOne({ email: emailOrUsername.toLowerCase().trim() }).select('+password');
+    const user = await User.findOne({ email: emailOrUsername.toLowerCase().trim() }).select(
+      '+password +failedLogins +lockUntil'
+    );
 
     if (!user) {
       throw new ApiError(401, 'Invalid credentials. Please check your email and password.');
     }
 
-    const isMatch = await user.comparePassword(password);
-    if (!isMatch) {
-      throw new ApiError(401, 'Invalid credentials. Please check your email and password.');
+    // Too many wrong passwords: refuse even the right one until the lock ends
+    const now = Date.now();
+    if (user.lockUntil && user.lockUntil.getTime() > now) {
+      const minutes = Math.ceil((user.lockUntil.getTime() - now) / 60000);
+      throw new ApiError(
+        429,
+        `Too many wrong passwords. For your security, sign-in is paused for ${minutes} min.`
+      );
     }
 
-    if (user.status === 'SUSPENDED') {
-      throw new ApiError(403, 'Your account has been suspended. Please contact FoodLoop support.');
+    const isMatch = await user.comparePassword(password);
+    if (!isMatch) {
+      const failed = (user.failedLogins || 0) + 1;
+      const locked = failed >= MAX_FAILED_LOGINS;
+      await User.updateOne(
+        { _id: user._id },
+        locked
+          ? { failedLogins: 0, lockUntil: new Date(now + LOCK_MINUTES * 60000) }
+          : { failedLogins: failed }
+      );
+      throw new ApiError(
+        locked ? 429 : 401,
+        locked
+          ? `Too many wrong passwords. For your security, sign-in is paused for ${LOCK_MINUTES} min.`
+          : 'Invalid credentials. Please check your email and password.'
+      );
+    }
+    if (user.failedLogins || user.lockUntil) {
+      await User.updateOne({ _id: user._id }, { failedLogins: 0, lockUntil: null });
+    }
+
+    // Pending and rejected accounts may sign in to see where they stand;
+    // suspended ones may not
+    if (user.status === ACCOUNT_STATUS.SUSPENDED) {
+      const why = user.reviewNote ? ` Reason: ${user.reviewNote}` : '';
+      throw new ApiError(403, `Your account has been suspended.${why} Please contact FoodLoop support.`);
     }
 
     const token = tokenService.generateToken(user);

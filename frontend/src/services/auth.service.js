@@ -220,6 +220,8 @@ class AuthService {
         return '/donor';
       case 'RECEIVER':
         return '/receiver';
+      case 'ADMIN':
+        return '/admin';
       default:
         return '/';
     }

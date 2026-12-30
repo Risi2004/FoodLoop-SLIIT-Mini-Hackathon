@@ -11,6 +11,10 @@ const ApiError = require('./utils/ApiError');
 // Initialize express app
 const app = express();
 
+// Render sits one proxy in front of the app; trusting it gives each visitor's
+// real IP to the rate limits instead of the proxy's
+app.set('trust proxy', 1);
+
 // CORS Configuration for Local & Vercel Deployments
 const allowedOrigins = [
   'http://localhost:5173',

@@ -3,6 +3,7 @@ import authService from '../../services/auth.service'
 import Navbar from '../common/Navbar'
 import Header from './Header'
 import Footer from './Footer'
+import ApprovalBanner from './ApprovalBanner'
 import './Layout.css'
 
 /**
@@ -11,12 +12,13 @@ import './Layout.css'
  */
 export default function SmartLayout() {
   const role = (authService.getRole() || '').toUpperCase()
-  const isRole = ['DRIVER', 'DONOR', 'RECEIVER'].includes(role)
+  const isRole = ['DRIVER', 'DONOR', 'RECEIVER', 'ADMIN'].includes(role)
 
   if (isRole) {
     return (
       <div className="fl-layout ui-page">
         <Header role={role} />
+        <ApprovalBanner />
         <main className="fl-layout__main">
           <PageOutlet />
         </main>

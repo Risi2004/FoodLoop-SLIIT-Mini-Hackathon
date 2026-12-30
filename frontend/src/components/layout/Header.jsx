@@ -66,13 +66,15 @@ export default function Header({ role = 'DRIVER' }) {
         </nav>
 
         <div className="app-header__actions">
-          <NavLink
-            to={config.notifications}
-            className={linkClass('app-header__icon')}
-            aria-label="Notifications"
-          >
-            <Bell size={18} strokeWidth={1.7} />
-          </NavLink>
+          {config.notifications && (
+            <NavLink
+              to={config.notifications}
+              className={linkClass('app-header__icon')}
+              aria-label="Notifications"
+            >
+              <Bell size={18} strokeWidth={1.7} />
+            </NavLink>
+          )}
 
           <div className="app-header__account" ref={menuRef}>
             <button
@@ -95,10 +97,12 @@ export default function Header({ role = 'DRIVER' }) {
                   <strong>{name}</strong>
                   <span>{config.label} account</span>
                 </div>
-                <Link to={config.profile} role="menuitem">
-                  <User size={16} strokeWidth={1.7} />
-                  Profile
-                </Link>
+                {config.profile && (
+                  <Link to={config.profile} role="menuitem">
+                    <User size={16} strokeWidth={1.7} />
+                    Profile
+                  </Link>
+                )}
                 {config.infoLinks.map(({ to, label }) => (
                   <Link key={to} to={to} role="menuitem">
                     {label}
@@ -132,9 +136,11 @@ export default function Header({ role = 'DRIVER' }) {
                 {label}
               </NavLink>
             ))}
-            <NavLink to={config.profile} className={linkClass('app-header__drawer-link')}>
-              Profile
-            </NavLink>
+            {config.profile && (
+              <NavLink to={config.profile} className={linkClass('app-header__drawer-link')}>
+                Profile
+              </NavLink>
+            )}
             {config.infoLinks.map(({ to, label }) => (
               <NavLink key={to} to={to} className={linkClass('app-header__drawer-link')}>
                 {label}

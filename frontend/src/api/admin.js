@@ -1,0 +1,26 @@
+import { apiRequest } from './client'
+
+/** Headline numbers for the admin overview. */
+export async function getAdminOverview() {
+  const res = await apiRequest('/api/admin/overview')
+  return res.data
+}
+
+/** Accounts for review, filtered by status (PENDING, VERIFIED, REJECTED, SUSPENDED) and role. */
+export async function listAccounts({ status, role } = {}) {
+  const params = new URLSearchParams()
+  if (status) params.set('status', status)
+  if (role) params.set('role', role)
+  const query = params.toString()
+  const res = await apiRequest(`/api/admin/accounts${query ? `?${query}` : ''}`)
+  return res.data?.accounts || []
+}
+
+/** approve | reject | suspend | reinstate. Reject and suspend need a reason. */
+export async function reviewAccount(id, action, reason = '') {
+  const res = await apiRequest(`/api/admin/accounts/${id}/${action}`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  })
+  return res.data?.user
+}
