@@ -3,98 +3,77 @@ import { Link } from 'react-router-dom'
 import { AlertCircle, BellOff, X } from 'lucide-react'
 import AppHead from '../components/ui/AppHead'
 import EmptyState from '../components/ui/EmptyState'
+import NotificationSettings from '../components/notifications/NotificationSettings'
 import authService from '../services/auth.service'
-import {
-  dismissNotifications,
-  fetchDismissed,
-  loadNotifications,
-  readDismissed,
-  timeAgo,
-} from '../utils/notifications'
+import { dismissNotifications, getNotifications, markNotificationsRead } from '../api/notifications'
+import { timeAgo } from '../utils/notifications'
 import './Notifications.css'
 
 const DAY = 24 * 60 * 60 * 1000
 
 export default function Notifications() {
   const role = (authService.getRole() || '').toUpperCase()
-  const userId = authService.getUser()?._id
   const [state, setState] = useState({ items: [], loading: true, error: '', loadedAt: 0 })
-  const [dismissed, setDismissed] = useState(() => readDismissed(userId))
-  const [dismissError, setDismissError] = useState('')
+  const [actionError, setActionError] = useState('')
 
   useEffect(() => {
     let active = true
     const now = Date.now()
-    loadNotifications(role, now)
-      .then((items) => {
-        if (active) setState({ items, loading: false, error: '', loadedAt: now })
+    getNotifications()
+      .then(({ items, unread }) => {
+        if (!active) return
+        setState({ items, loading: false, error: '', loadedAt: now })
+        // Opening the page counts as reading them; they stay highlighted until next time
+        if (unread > 0) markNotificationsRead().catch(() => {})
       })
       .catch((err) => {
         if (active) {
-          setState({
-            items: [],
-            loading: false,
-            error: err.response?.data?.error || err.message || 'We couldn’t load your notifications.',
-            loadedAt: now,
-          })
+          setState({ items: [], loading: false, error: err.message || 'We couldn’t load your notifications.', loadedAt: now })
         }
       })
     return () => {
       active = false
     }
-  }, [role])
-
-  // Pick up anything cleared on another device; the local copy is used until then
-  useEffect(() => {
-    let active = true
-    fetchDismissed(userId)
-      .then((ids) => {
-        if (active) setDismissed((prev) => [...new Set([...prev, ...ids])])
-      })
-      .catch(() => {})
-    return () => {
-      active = false
-    }
-  }, [userId])
-
-  const { items, loading, error, loadedAt } = state
-  const visible = items.filter((item) => !dismissed.includes(item.id))
-  const groups = [
-    { id: 'today', label: 'Last 24 hours', items: visible.filter((i) => loadedAt - new Date(i.at) < DAY) },
-    { id: 'earlier', label: 'Earlier', items: visible.filter((i) => loadedAt - new Date(i.at) >= DAY) },
-  ].filter((g) => g.items.length > 0)
+  }, [])
 
   async function dismiss(ids) {
-    const before = dismissed
-    setDismissError('')
-    setDismissed([...new Set([...before, ...ids])])
+    const before = state.items
+    setActionError('')
+    setState((s) => ({ ...s, items: s.items.filter((i) => !ids.includes(i._id)) }))
     try {
-      const saved = await dismissNotifications(userId, ids)
-      setDismissed((prev) => [...new Set([...prev, ...saved])])
+      await dismissNotifications(ids)
     } catch {
-      setDismissed(before)
-      setDismissError('We couldn’t clear that. Check your connection and try again.')
+      setState((s) => ({ ...s, items: before }))
+      setActionError('We couldn’t clear that. Check your connection and try again.')
     }
   }
+
+  const { items, loading, error, loadedAt } = state
+  const groups = [
+    { id: 'today', label: 'Last 24 hours', items: items.filter((i) => loadedAt - new Date(i.createdAt) < DAY) },
+    { id: 'earlier', label: 'Earlier', items: items.filter((i) => loadedAt - new Date(i.createdAt) >= DAY) },
+  ].filter((g) => g.items.length > 0)
 
   return (
     <div className="app-page app-page--narrow notifications-page">
       <div className="ui-container">
         <AppHead
           title="Notifications"
-          subtitle="Updates on your activity in FoodLoop."
+          subtitle="Updates on your food, claims and deliveries."
           actions={
-            visible.length > 0 && (
+            items.length > 0 && (
               <button
                 type="button"
                 className="ui-btn ui-btn--ghost ui-btn--sm"
-                onClick={() => dismiss(visible.map((i) => i.id))}
+                onClick={() => dismiss(items.map((i) => i._id))}
               >
                 Clear all
               </button>
             )
           }
         />
+
+        <NotificationSettings role={role} />
 
         {loading && (
           <div className="notifications-page__loading">
@@ -111,10 +90,10 @@ export default function Notifications() {
           </div>
         )}
 
-        {dismissError && (
+        {actionError && (
           <div className="ui-alert ui-alert--danger" role="alert">
             <AlertCircle size={16} strokeWidth={1.8} />
-            <span>{dismissError}</span>
+            <span>{actionError}</span>
           </div>
         )}
 
@@ -127,19 +106,22 @@ export default function Notifications() {
             <h2 className="notifications-group__label">{group.label}</h2>
             <ul className="app-panel notifications-list">
               {group.items.map((item) => (
-                <li key={item.id} className="notification">
+                <li key={item._id} className={`notification${item.readAt ? '' : ' is-unread'}`}>
                   <span className={`notification__dot notification__dot--${item.tone}`} aria-hidden="true" />
-                  <Link to={item.to} className="notification__body">
-                    <span className="notification__title">{item.title}</span>
-                    <span className="notification__text">{item.body}</span>
-                    <time className="notification__time" dateTime={item.at}>
-                      {timeAgo(item.at, loadedAt)}
+                  <Link to={item.link || '/'} className="notification__body">
+                    <span className="notification__title">
+                      {!item.readAt && <span className="notification__new">New</span>}
+                      {item.title}
+                    </span>
+                    {item.body && <span className="notification__text">{item.body}</span>}
+                    <time className="notification__time" dateTime={item.createdAt}>
+                      {timeAgo(item.createdAt, loadedAt)}
                     </time>
                   </Link>
                   <button
                     type="button"
                     className="notification__dismiss"
-                    onClick={() => dismiss([item.id])}
+                    onClick={() => dismiss([item._id])}
                     aria-label={`Dismiss: ${item.title}`}
                   >
                     <X size={15} strokeWidth={1.8} />
