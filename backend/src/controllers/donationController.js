@@ -14,6 +14,7 @@ const { geocodeAddress } = require('../services/geocode.service');
 const { checkClaimWindow, checkWindow } = require('../services/deliveryWindow.service');
 const { haversineKm } = require('../utils/geo');
 const Receiver = require('../models/Receiver');
+const { ALLERGENS } = require('../config/constants');
 const notificationEvents = require('../services/notificationEvents.service');
 
 /** A Date from an ISO string or date, or null when absent; NaN date when invalid. */
@@ -105,6 +106,16 @@ exports.createDonation = async (req, res) => {
     if (Number.isNaN(weightKg) || weightKg <= 0 || weightKg > MAX_WEIGHT_KG) {
       return res.status(400).json({ error: `Weight must be between 0 and ${MAX_WEIGHT_KG} kg` });
     }
+    // The form always asks; [] means "none of these". Left out, it's shown as
+    // "allergens not stated" rather than as allergen-free.
+    const allergens = req.body?.allergens;
+    const declared = allergens !== undefined && allergens !== null;
+    if (declared && (!Array.isArray(allergens) || !allergens.every((a) => ALLERGENS.includes(a)))) {
+      return res.status(400).json({
+        error: `Say which allergens it contains, from: ${ALLERGENS.join(', ')}. Send an empty list for none of these.`,
+      });
+    }
+    const keepCold = req.body?.keepCold === true;
     const servings = optionalNumber(req.body?.servings);
     if (servings != null && (!Number.isInteger(servings) || servings < 1 || servings > MAX_SERVINGS)) {
       return res.status(400).json({ error: `"Feeds about" must be a whole number from 1 to ${MAX_SERVINGS}` });
@@ -154,6 +165,8 @@ exports.createDonation = async (req, res) => {
       unit,
       weightKg: Number(weightKg.toFixed(1)),
       ...(servings != null ? { servings } : {}),
+      ...(declared ? { allergens: [...new Set(allergens)], allergensDeclared: true } : {}),
+      keepCold,
     });
     await donation.save();
     // Not awaited: telling every nearby receiver shouldn't hold up the donor

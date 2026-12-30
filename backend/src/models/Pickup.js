@@ -42,6 +42,10 @@ const pickupSchema = new mongoose.Schema(
     itemUnit: { type: String, default: "", trim: true },
     // How many people this share feeds, from the donor; null when not given
     servings: { type: Number, default: null },
+    // Copied from the donation, so the driver and receiver see them too
+    allergens: { type: [String], default: undefined },
+    allergensDeclared: { type: Boolean, default: false },
+    keepCold: { type: Boolean, default: false },
     distanceKm: { type: Number, default: 0, min: 0 },
     locationLabel: { type: String, default: "", trim: true },
     recipientLabel: { type: String, default: "", trim: true },

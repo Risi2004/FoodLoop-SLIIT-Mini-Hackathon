@@ -11,6 +11,12 @@ const DonationSchema = new mongoose.Schema({
   // it feeds. servings is optional, since not everything is a ready meal.
   weightKg: Number,
   servings: Number,
+  // Food safety, from the donor. allergensDeclared is true once they answered
+  // (an empty list then means "none of these"); older listings never asked.
+  allergens: { type: [String], default: undefined },
+  allergensDeclared: { type: Boolean, default: false },
+  // Needs a fridge or cool box between donor and receiver
+  keepCold: { type: Boolean, default: false },
   pickupAddress: { type: String, required: true },
   // Geocoded from pickupAddress; absent when the address could not be resolved
   location: { lat: Number, lng: Number },

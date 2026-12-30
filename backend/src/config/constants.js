@@ -39,7 +39,11 @@ const ACCOUNT_STATUS = {
   SUSPENDED: 'SUSPENDED'
 };
 
+// The common allergens a donor is asked about
+const ALLERGENS = ['nuts', 'dairy', 'egg', 'gluten', 'soy', 'fish', 'shellfish', 'sesame'];
+
 module.exports = {
+  ALLERGENS,
   USER_ROLES,
   DONOR_TYPES,
   RECEIVER_TYPES,
