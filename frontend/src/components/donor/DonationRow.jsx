@@ -2,8 +2,11 @@ import { CalendarDays, MapPin } from 'lucide-react'
 import { claimedShare, donationStatus, expiryLabel, remainingOf } from '../../utils/donations'
 import './DonationRow.css'
 
-/** One donation as a row: name, status, how much is left and when it expires. */
-export default function DonationRow({ donation, now, compact = false }) {
+/**
+ * One donation as a row: name, status, how much is left and when it expires.
+ * With `onWithdraw`, open donations get a Withdraw button.
+ */
+export default function DonationRow({ donation, now, compact = false, onWithdraw, busy = false }) {
   const status = donationStatus(donation, now)
   const remaining = remainingOf(donation)
   const share = claimedShare(donation)
@@ -41,6 +44,16 @@ export default function DonationRow({ donation, now, compact = false }) {
         >
           <span style={{ width: `${share * 100}%` }} />
         </div>
+        {onWithdraw && ['active', 'fulfilled'].includes(status.key) && (
+          <button
+            type="button"
+            className="ui-btn ui-btn--ghost ui-btn--sm donation-row__withdraw"
+            onClick={() => onWithdraw(donation)}
+            disabled={busy}
+          >
+            {busy ? 'Withdrawing…' : 'Withdraw'}
+          </button>
+        )}
       </div>
     </li>
   )

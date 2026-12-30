@@ -1,24 +1,31 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { AlertCircle, CheckCircle2, Truck } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { AlertCircle, LocateFixed, Truck } from 'lucide-react'
 import AppHead from '../components/ui/AppHead'
 import EmptyState from '../components/ui/EmptyState'
 import PickupCard from '../components/delivery/PickupCard'
 import DeliveryMap from '../components/delivery/DeliveryMap'
 import { confirmPickup, getAvailablePickups } from '../api/pickups'
 import { getMyDriver } from '../api/drivers'
-import { minutesUntil } from '../utils/pickups'
+import { currentPosition } from '../utils/geo'
+import { minutesUntil, loadLabel } from '../utils/pickups'
 import './Delivery.css'
+
+// Jobs within this distance of the driver count as "near you"
+const NEARBY_KM = 15
 
 function mapPickup(pickup, now) {
   return {
     id: pickup._id,
+    trackingId: pickup.trackingId,
     donorName: pickup.donorName,
     itemLabel: pickup.itemLabel,
-    weightKg: pickup.weightKg,
+    load: loadLabel(pickup),
     distanceKm: pickup.distanceKm,
-    locationLabel: pickup.locationLabel,
+    distanceFromYouKm: pickup.distanceFromYouKm ?? null,
+    locationLabel: pickup.pickupAddress || pickup.locationLabel,
     recipientLabel: pickup.recipientLabel,
+    pickupApproximate: Boolean(pickup.pickupApproximate),
     expiresInMinutes: minutesUntil(pickup.expiresAt, now),
     pickupLocation: pickup.pickupLocation,
     dropoffLocation: pickup.dropoffLocation,
@@ -26,20 +33,36 @@ function mapPickup(pickup, now) {
 }
 
 export default function Delivery() {
+  const navigate = useNavigate()
   const [pickups, setPickups] = useState([])
   const [selectedId, setSelectedId] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [confirmingId, setConfirmingId] = useState(null)
-  const [taken, setTaken] = useState(null)
   const [driverArea, setDriverArea] = useState('')
   const [driverLocation, setDriverLocation] = useState(null)
+  const [located, setLocated] = useState(null) // null = still asking
+  const [showAll, setShowAll] = useState(false)
 
+  // Find the driver first, so the board can list the jobs around them
   useEffect(() => {
     let active = true
-    getAvailablePickups()
+
+    getMyDriver()
+      .then((driver) => active && setDriverArea(driver?.address || ''))
+      .catch(() => {
+        /* the map still works without the label */
+      })
+
+    currentPosition()
+      .then((here) => {
+        if (!active) return null
+        setDriverLocation(here)
+        setLocated(Boolean(here))
+        return getAvailablePickups(here)
+      })
       .then((data) => {
-        if (!active) return
+        if (!active || !data) return
         const now = Date.now()
         const mapped = (data.pickups || []).map((p) => mapPickup(p, now))
         setPickups(mapped)
@@ -48,61 +71,44 @@ export default function Delivery() {
       .catch((err) => {
         if (active) setError(err.message || 'We couldn’t load pickups. Try again in a moment.')
       })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-    return () => {
-      active = false
-    }
-  }, [])
-
-  // The driver's own position for the map: profile address as a label, and the
-  // browser's location for the marker when the driver allows it.
-  useEffect(() => {
-    let active = true
-
-    getMyDriver()
-      .then((driver) => {
-        if (active) setDriverArea(driver?.address || '')
-      })
-      .catch(() => {
-        /* the map still works without the label */
-      })
-
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          if (active) setDriverLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude })
-        },
-        () => {
-          /* permission denied or unavailable: no driver marker */
-        },
-        { enableHighAccuracy: true, maximumAge: 60000, timeout: 8000 }
-      )
-    }
+      .finally(() => active && setLoading(false))
 
     return () => {
       active = false
     }
   }, [])
 
-  const selected = pickups.find((p) => p.id === selectedId) ?? pickups[0]
+  const nearby = pickups.filter(
+    (p) => p.distanceFromYouKm != null && p.distanceFromYouKm <= NEARBY_KM
+  )
+  // Without a location there is no "near"; with one, fall back to all when nothing is close
+  const filtering = located && !showAll && nearby.length > 0
+  const shown = filtering ? nearby : pickups
+  const selected = shown.find((p) => p.id === selectedId) ?? shown[0]
 
   async function handleConfirm(pickup) {
     setConfirmingId(pickup.id)
     setError('')
-    setTaken(null)
     try {
-      const confirmed = await confirmPickup(pickup.id)
-      const next = pickups.filter((item) => item.id !== pickup.id)
-      setPickups(next)
-      if (selectedId === pickup.id) setSelectedId(next[0]?.id ?? null)
-      setTaken({ donorName: pickup.donorName, trackingId: confirmed?.trackingId })
+      const confirmed = await confirmPickup(pickup.id, driverLocation)
+      // Straight to the route: the first leg is from here to the donor
+      navigate(`/tracking/${confirmed?.trackingId || pickup.trackingId}`)
     } catch (err) {
       setError(err.message || 'We couldn’t assign this pickup to you. Try again.')
-    } finally {
+      // Someone else took it, or it expired: drop it from the board. A driver
+      // who is busy with another job can still take this one later.
+      if (err.status === 409 && err.details?.code !== 'BUSY') {
+        setPickups((list) => list.filter((item) => item.id !== pickup.id))
+      }
       setConfirmingId(null)
     }
+  }
+
+  let subtitle = 'Food that receivers have claimed and that needs a driver.'
+  if (!loading) {
+    subtitle = filtering
+      ? `${nearby.length} pickup${nearby.length === 1 ? '' : 's'} within ${NEARBY_KM} km of you.`
+      : `${pickups.length} pickup${pickups.length === 1 ? '' : 's'} waiting for a driver.`
   }
 
   return (
@@ -110,31 +116,52 @@ export default function Delivery() {
       <div className="ui-container">
         <AppHead
           title="Deliveries"
-          subtitle={
-            loading
-              ? 'Food that receivers have claimed and that needs a driver.'
-              : `${pickups.length} pickup${pickups.length === 1 ? '' : 's'} waiting for a driver.`
+          subtitle={subtitle}
+          actions={
+            located && nearby.length > 0 && nearby.length < pickups.length ? (
+              <div className="ui-tabs" role="group" aria-label="Which pickups to show">
+                <button
+                  type="button"
+                  className={`ui-tab${!showAll ? ' is-active' : ''}`}
+                  aria-pressed={!showAll}
+                  onClick={() => setShowAll(false)}
+                >
+                  Near you
+                </button>
+                <button
+                  type="button"
+                  className={`ui-tab${showAll ? ' is-active' : ''}`}
+                  aria-pressed={showAll}
+                  onClick={() => setShowAll(true)}
+                >
+                  All ({pickups.length})
+                </button>
+              </div>
+            ) : null
           }
         />
-
-        {taken && (
-          <div className="ui-alert ui-alert--success delivery-page__alert" role="status">
-            <CheckCircle2 size={16} strokeWidth={1.8} />
-            <span>
-              The pickup from {taken.donorName} is yours.{' '}
-              {taken.trackingId ? (
-                <Link to={`/tracking/${taken.trackingId}`}>Open the route</Link>
-              ) : (
-                <Link to="/my-pickups">See my pickups</Link>
-              )}
-            </span>
-          </div>
-        )}
 
         {error && (
           <div className="ui-alert ui-alert--danger delivery-page__alert" role="alert">
             <AlertCircle size={16} strokeWidth={1.8} />
             <span>{error}</span>
+          </div>
+        )}
+
+        {located === false && !loading && (
+          <div className="ui-alert delivery-page__alert" role="status">
+            <LocateFixed size={16} strokeWidth={1.8} />
+            <span>
+              Turn on location to see the pickups nearest to you first. Until then, they’re sorted by
+              which food expires soonest.
+            </span>
+          </div>
+        )}
+
+        {located && !loading && pickups.length > 0 && nearby.length === 0 && (
+          <div className="ui-alert delivery-page__alert" role="status">
+            <LocateFixed size={16} strokeWidth={1.8} />
+            <span>Nothing within {NEARBY_KM} km of you right now, so here’s everything, nearest first.</span>
           </div>
         )}
 
@@ -151,7 +178,7 @@ export default function Delivery() {
               />
             )}
 
-            {pickups.map((pickup) => (
+            {shown.map((pickup) => (
               <PickupCard
                 key={pickup.id}
                 pickup={pickup}
@@ -165,6 +192,9 @@ export default function Delivery() {
 
           <aside className="delivery-page__map">
             <DeliveryMap pickup={selected} driverLocation={driverLocation} driverArea={driverArea} />
+            <p className="ui-hint">
+              Already on a job? <Link to="/my-pickups">See my pickups</Link>
+            </p>
           </aside>
         </div>
       </div>

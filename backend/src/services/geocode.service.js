@@ -71,4 +71,67 @@ async function geocodeAddress(address) {
   return result;
 }
 
-module.exports = { geocodeAddress };
+/** Run a Nominatim call through the same one-per-second queue as lookups. */
+function queued(task) {
+  const result = queue.then(async () => {
+    const wait = lastRequestAt + MIN_GAP_MS - Date.now();
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    lastRequestAt = Date.now();
+    return task();
+  });
+  queue = result.catch(() => null);
+  return result;
+}
+
+async function nominatim(path, params) {
+  const response = await fetch(`https://nominatim.openstreetmap.org/${path}?${new URLSearchParams(params)}`, {
+    headers: { 'User-Agent': userAgent(), Accept: 'application/json' },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`Nominatim responded ${response.status}`);
+  return response.json();
+}
+
+const reverseCache = new Map();
+
+/**
+ * Point -> a readable address, for filling the address box after a donor or
+ * receiver drops a pin. Resolves to null when nothing is found or the service is down.
+ */
+async function reverseGeocode(point) {
+  if (isDisabled()) return null;
+  const key = `${point.lat.toFixed(5)},${point.lng.toFixed(5)}`;
+  if (reverseCache.has(key)) return reverseCache.get(key);
+  try {
+    const data = await queued(() =>
+      nominatim('reverse', { lat: point.lat, lon: point.lng, format: 'jsonv2', zoom: '18', addressdetails: '0' })
+    );
+    const address = data?.display_name || null;
+    if (reverseCache.size >= MAX_CACHE_ENTRIES) reverseCache.delete(reverseCache.keys().next().value);
+    reverseCache.set(key, address);
+    return address;
+  } catch (err) {
+    console.warn(`[geocode] reverse failed: ${err.message}`);
+    return null;
+  }
+}
+
+/** Free-text search -> up to 5 { label, lat, lng } matches for a search box. */
+async function searchAddresses(text) {
+  const q = String(text || '').trim();
+  if (!q || q.length < 3 || isDisabled()) return [];
+  try {
+    const params = { q, format: 'jsonv2', limit: '5' };
+    const countries = process.env.GEOCODE_COUNTRY_CODES ?? 'lk';
+    if (countries) params.countrycodes = countries;
+    const rows = await queued(() => nominatim('search', params));
+    return (rows || [])
+      .map((row) => ({ label: row.display_name, lat: Number(row.lat), lng: Number(row.lon) }))
+      .filter((row) => Number.isFinite(row.lat) && Number.isFinite(row.lng));
+  } catch (err) {
+    console.warn(`[geocode] search failed: ${err.message}`);
+    return [];
+  }
+}
+
+module.exports = { geocodeAddress, reverseGeocode, searchAddresses };

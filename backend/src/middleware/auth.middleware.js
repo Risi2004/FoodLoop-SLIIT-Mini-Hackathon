@@ -59,7 +59,26 @@ const authorize = (...roles) => {
   };
 };
 
+/**
+ * Like authenticate, but never rejects: sets req.user when a valid token is
+ * sent, and carries on as a guest otherwise. For public pages that show more
+ * to the right signed-in user.
+ */
+const identify = async (req, res, next) => {
+  const header = req.headers.authorization || '';
+  if (!header.startsWith('Bearer ')) return next();
+  try {
+    const decoded = tokenService.verifyToken(header.split(' ')[1]);
+    const user = await User.findById(decoded.id);
+    if (user && user.status !== 'SUSPENDED') req.user = user;
+  } catch {
+    /* an invalid or expired token just means a guest */
+  }
+  next();
+};
+
 module.exports = {
   authenticate,
-  authorize
+  authorize,
+  identify
 };

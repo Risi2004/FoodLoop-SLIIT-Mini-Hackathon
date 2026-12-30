@@ -93,3 +93,9 @@
     text-align: left;
   }
 }
+
+.donation-row__withdraw {
+  justify-self: end;
+  margin-top: 4px;
+  color: var(--ui-danger);
+}

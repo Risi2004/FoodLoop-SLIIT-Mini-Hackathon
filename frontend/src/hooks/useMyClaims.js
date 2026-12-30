@@ -25,5 +25,13 @@ export default function useMyClaims() {
     }
   }, [])
 
-  return state
+  /** Update one claim in place after a change. */
+  function patch(claimId, fields) {
+    setState((prev) => ({
+      ...prev,
+      claims: prev.claims.map((c) => (c._id === claimId ? { ...c, ...fields } : c)),
+    }))
+  }
+
+  return { ...state, patch }
 }

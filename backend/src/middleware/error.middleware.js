@@ -43,6 +43,7 @@ const errorHandler = (err, req, res, next) => {
     statusCode: error.statusCode || 500,
     message: error.message || 'Internal Server Error',
     ...(error.errors && error.errors.length > 0 && { errors: error.errors }),
+    ...(error.details && { details: error.details }),
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
   };
 

@@ -1,11 +1,20 @@
-import { Clock, MapPin, Navigation, Package } from 'lucide-react'
+import { AlertTriangle, Clock, MapPin, Navigation, Package, Route } from 'lucide-react'
 import { formatDuration, formatKm } from '../../utils/pickups'
 import './PickupCard.css'
 
 /** One pickup waiting for a driver. Clicking the card selects it; the button takes it. */
 export default function PickupCard({ pickup, selected, onSelect, onConfirm, confirming = false }) {
-  const { donorName, itemLabel, weightKg, distanceKm, locationLabel, recipientLabel, expiresInMinutes } =
-    pickup
+  const {
+    donorName,
+    itemLabel,
+    load,
+    distanceKm,
+    distanceFromYouKm,
+    locationLabel,
+    recipientLabel,
+    pickupApproximate,
+    expiresInMinutes,
+  } = pickup
   const urgent = expiresInMinutes != null && expiresInMinutes <= 120
 
   return (
@@ -19,13 +28,17 @@ export default function PickupCard({ pickup, selected, onSelect, onConfirm, conf
             {donorName}
           </button>
         </h3>
-        <span className="pickup-card__trip">{formatKm(distanceKm)} trip</span>
+        {distanceFromYouKm != null && !pickupApproximate ? (
+          <span className="pickup-card__trip">{formatKm(distanceFromYouKm)} from you</span>
+        ) : (
+          <span className="pickup-card__trip">{formatKm(distanceKm)} trip</span>
+        )}
       </div>
 
       <ul className="pickup-card__meta">
         <li>
           <Package size={14} strokeWidth={1.7} aria-hidden="true" />
-          {itemLabel} · {weightKg} kg
+          {[itemLabel, load].filter(Boolean).join(' · ')}
         </li>
         {locationLabel && (
           <li>
@@ -37,6 +50,18 @@ export default function PickupCard({ pickup, selected, onSelect, onConfirm, conf
           <li>
             <Navigation size={14} strokeWidth={1.7} aria-hidden="true" />
             To {recipientLabel}
+          </li>
+        )}
+        {distanceFromYouKm != null && !pickupApproximate && (
+          <li>
+            <Route size={14} strokeWidth={1.7} aria-hidden="true" />
+            Then {formatKm(distanceKm)} to the receiver
+          </li>
+        )}
+        {pickupApproximate && (
+          <li className="is-urgent">
+            <AlertTriangle size={14} strokeWidth={1.7} aria-hidden="true" />
+            Address not pinned exactly: check it before you go
           </li>
         )}
         {expiresInMinutes != null && (

@@ -10,7 +10,9 @@
 }
 
 .claim-modal__dialog {
-  width: min(420px, 100%);
+  width: min(520px, 100%);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
   display: grid;
   gap: 20px;
   padding: 24px;
@@ -113,4 +115,41 @@
     opacity: 0;
     transform: translateY(8px);
   }
+}
+
+.claim-modal__choice {
+  display: grid;
+  gap: 8px;
+}
+
+.claim-modal__option {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  cursor: pointer;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.claim-modal__option.is-active {
+  border-color: var(--ui-green);
+  background: var(--ui-green-soft);
+}
+
+.claim-modal__option input {
+  margin-top: 3px;
+  accent-color: var(--ui-green);
+}
+
+.claim-modal__option small {
+  display: block;
+  color: var(--ui-muted);
+}
+
+.claim-modal__picker {
+  display: grid;
+  gap: 10px;
 }

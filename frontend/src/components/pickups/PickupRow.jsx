@@ -1,32 +1,33 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { formatDate } from '../../utils/donations'
-import { formatKm } from '../../utils/pickups'
+import { formatKm, pickupStage, loadLabel } from '../../utils/pickups'
 import './PickupRow.css'
 
 /** A driver's pickup as a list row: in progress (with a route link) or delivered. */
 export default function PickupRow({ pickup }) {
-  const delivered = pickup.status === 'completed'
+  const stage = pickupStage(pickup)
+  const finished = ['completed', 'expired', 'cancelled'].includes(pickup.status)
 
   return (
     <li className="pickup-row">
       <div className="pickup-row__main">
         <div className="pickup-row__title">
           <h3>{pickup.donorName}</h3>
-          <span className={`ui-badge ${delivered ? 'ui-badge--green' : 'ui-badge--amber'}`}>
-            {delivered ? 'Delivered' : 'On the way'}
-          </span>
+          <span className={`ui-badge ui-badge--${stage.tone}`}>{stage.label}</span>
         </div>
         <p className="ui-small">
-          {pickup.itemLabel} · {pickup.weightKg} kg
+          {[pickup.itemLabel, loadLabel(pickup)].filter(Boolean).join(' · ')}
           {pickup.recipientLabel && <> · to {pickup.recipientLabel}</>}
         </p>
       </div>
 
       <div className="pickup-row__side">
-        {delivered ? (
+        {finished ? (
           <>
-            <span className="pickup-row__km">{formatKm(pickup.distanceKm)}</span>
+            <span className="pickup-row__km">
+              {pickup.status === 'completed' ? formatKm(pickup.distanceKm) : '—'}
+            </span>
             <span className="ui-small">{formatDate(pickup.updatedAt)}</span>
           </>
         ) : (

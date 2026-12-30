@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDuration, formatKm, minutesUntil } from './pickups'
+import { formatDuration, formatKm, loadLabel, minutesUntil } from './pickups'
 
 describe('minutesUntil', () => {
   it('rounds up and never goes below zero', () => {
@@ -28,5 +28,16 @@ describe('formatKm', () => {
     expect(formatKm(3.456)).toBe('3.5 km')
     expect(formatKm(12.4)).toBe('12 km')
     expect(formatKm('n/a')).toBe('—')
+  })
+})
+
+describe('loadLabel', () => {
+  it("shows what the donor entered", () => {
+    expect(loadLabel({ itemQuantity: 10, itemUnit: 'boxes', weightKg: 3 })).toBe('10 boxes · 3 kg')
+    expect(loadLabel({ itemQuantity: 4, itemUnit: 'kg', weightKg: 4 })).toBe('4 kg')
+  })
+  it('marks guessed weights on older pickups', () => {
+    expect(loadLabel({ weightKg: 2 })).toBe('about 2 kg')
+    expect(loadLabel({ itemQuantity: 10, itemUnit: 'boxes', weightKg: 20, weightEstimated: true })).toBe('10 boxes · about 20 kg')
   })
 })

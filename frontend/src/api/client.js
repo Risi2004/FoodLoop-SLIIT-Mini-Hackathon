@@ -41,7 +41,11 @@ export async function apiRequest(path, options = {}) {
   const data = await response.json().catch(() => ({}))
 
   if (!response.ok) {
-    throw new Error(data.message || data.error || `Request failed (${response.status})`)
+    const error = new Error(data.message || data.error || `Request failed (${response.status})`)
+    error.status = response.status
+    // e.g. { code: 'TOO_FAR', distanceKm: 2.4 } or { code: 'EXPIRED' }
+    error.details = data.details || null
+    throw error
   }
 
   return data

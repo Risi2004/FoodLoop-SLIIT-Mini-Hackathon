@@ -183,3 +183,22 @@
     margin-top: 6px;
   }
 }
+
+.find-food__from {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -4px 0 16px;
+  color: var(--ui-muted);
+}
+
+.find-food__from svg {
+  flex-shrink: 0;
+}
+
+.listing__distance {
+  margin-left: 6px;
+  font-weight: 600;
+  color: var(--ui-green-strong);
+  white-space: nowrap;
+}

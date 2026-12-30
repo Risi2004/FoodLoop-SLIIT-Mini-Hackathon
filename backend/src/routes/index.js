@@ -7,6 +7,7 @@ const receiverRoutes = require('./receiverRoutes');
 const donationRoutes = require('./donationRoutes');
 const pickupRoutes = require('./pickup.routes');
 const driverRoutes = require('./driver.routes');
+const geoRoutes = require('./geo.routes');
 
 // Healthcheck Route
 router.get('/health', (req, res) => {
@@ -26,5 +27,8 @@ router.use('/donations', donationRoutes);
 // Driver management Routes
 router.use('/pickups', pickupRoutes);
 router.use('/drivers', driverRoutes);
+
+// Address search and pin-to-address for the location pickers
+router.use('/geo', geoRoutes);
 
 module.exports = router;

@@ -46,6 +46,23 @@
   margin-top: 8px;
 }
 
+.tracking-status__warn {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  color: #7a5412;
+}
+
+.tracking-status__warn svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.tracking-status .tracking-status__release {
+  margin-top: 0;
+  justify-self: center;
+}
+
 .tracking-details {
   list-style: none;
   margin: 0;
@@ -71,4 +88,12 @@
   .tracking-page__body {
     grid-template-columns: 1fr;
   }
+}
+
+.tracking-status__code .ui-input {
+  max-width: 160px;
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.25em;
+  text-align: center;
 }

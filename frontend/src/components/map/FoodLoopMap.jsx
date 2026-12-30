@@ -71,6 +71,9 @@ export default function FoodLoopMap({
   showRoute = true,
   followDriver = false,
   mapId = 'foodloop-map',
+  // Optional [{ lat, lng }, …] the route should join. Without it the route
+  // runs pickup -> drop-off, ignoring the driver.
+  routeStops = null,
 }) {
   const safePoints = useMemo(
     () =>
@@ -95,6 +98,9 @@ export default function FoodLoopMap({
   // The route depends only on the stops, not the moving driver, so key it by
   // their coordinates: a new driver position doesn't refetch the route.
   const routeKey = useMemo(() => {
+    if (routeStops?.length >= 2) {
+      return routeStops.map((p) => `${p.lat},${p.lng}`).join(';')
+    }
     const pickup = safePoints.find((p) => (p.label || '').toLowerCase().includes('pickup'))
     const dropoff = safePoints.find((p) =>
       (p.label || '').toLowerCase().includes('drop')
@@ -104,7 +110,7 @@ export default function FoodLoopMap({
         ? [pickup, dropoff]
         : safePoints.filter((p) => !(p.label || '').toLowerCase().includes('driver'))
     return stops.map((p) => `${p.lat},${p.lng}`).join(';')
-  }, [safePoints])
+  }, [safePoints, routeStops])
 
   const fallbackRoute = useMemo(
     () => (routeKey ? routeKey.split(';').map((pair) => pair.split(',').map(Number)) : []),

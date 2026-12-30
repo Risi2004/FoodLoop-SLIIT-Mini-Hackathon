@@ -12,9 +12,15 @@ function normalizeExpiryDate(expiryDate) {
     return fallback;
   }
 
+  // Already a date and time (a stored value, or an ISO string with a time): keep it exactly
+  if (expiryDate instanceof Date) return new Date(expiryDate.getTime());
   const raw = String(expiryDate).trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
     return new Date(`${raw}T23:59:59.999+05:30`);
+  }
+  if (raw.includes('T')) {
+    const exact = new Date(raw);
+    if (!Number.isNaN(exact.getTime())) return exact;
   }
 
   const parsed = new Date(expiryDate);
@@ -40,6 +46,25 @@ function normalizeExpiryDate(expiryDate) {
   return parsed;
 }
 
+/**
+ * This claim's share of what the donor said: the donation's weight and
+ * servings split by quantity. Donations from before donors gave a weight fall
+ * back to a rough guess from the unit, flagged so it isn't shown as real.
+ */
+function shareOf(donation, quantity) {
+  const total = Number(donation.totalQuantity) || 0;
+  const part = total > 0 ? Math.min(1, Number(quantity) / total) : 1;
+  if (Number(donation.weightKg) > 0) {
+    return {
+      weightKg: Math.max(0.1, Number((donation.weightKg * part).toFixed(1))),
+      weightEstimated: false,
+      servings: Number(donation.servings) > 0 ? Math.max(1, Math.round(donation.servings * part)) : null,
+    };
+  }
+  return { weightKg: estimateWeightKg(quantity, donation.unit), weightEstimated: true, servings: null };
+}
+
+/** Rough weight from the unit, only for donations made before donors gave one. */
 function estimateWeightKg(quantity, unit) {
   const qty = Math.max(0.1, Number(quantity) || 1);
   const u = String(unit || 'pieces').toLowerCase();
@@ -48,6 +73,15 @@ function estimateWeightKg(quantity, unit) {
   if (u === 'boxes') return qty * 2;
   if (u === 'portions') return qty * 0.4;
   return qty * 0.5;
+}
+
+/** Two different 4-digit handover codes. */
+function makeHandoverCodes() {
+  const code = () => String(crypto.randomInt(0, 10000)).padStart(4, '0');
+  const pickupCode = code();
+  let dropoffCode = code();
+  while (dropoffCode === pickupCode) dropoffCode = code();
+  return { pickupCode, dropoffCode };
 }
 
 function makeTrackingId() {
@@ -104,12 +138,14 @@ async function createPickupForClaim({ donation, claim, donor, receiver }) {
   const itemLabel = donation.foodName;
   const recipientLabel = receiver?.orgName || 'Community receiver';
 
-  const pickupLoc =
-    (await resolveLocation(donation, donation.pickupAddress)) ||
-    defaultPickupLocation(donation.pickupAddress || donation._id);
-  const dropLoc =
-    (await resolveLocation(receiver, receiver?.pickupAddress)) ||
-    { lat: pickupLoc.lat + 0.01, lng: pickupLoc.lng - 0.008 };
+  // A guessed point is flagged, so drivers are told to go by the address instead
+  const foundPickup = await resolveLocation(donation, donation.pickupAddress);
+  const pickupLoc = foundPickup || defaultPickupLocation(donation.pickupAddress || donation._id);
+  // The drop-off chosen in the claim wins over the receiver's saved address
+  const dropoffAddress = claim.dropoffAddress || receiver?.pickupAddress || '';
+  const foundDrop =
+    toPoint(claim.dropoffLocation) || (await resolveLocation(receiver, receiver?.pickupAddress));
+  const dropLoc = foundDrop || { lat: pickupLoc.lat + 0.01, lng: pickupLoc.lng - 0.008 };
 
   const distanceKm = haversineKm(pickupLoc, dropLoc) ?? 0;
 
@@ -119,15 +155,27 @@ async function createPickupForClaim({ donation, claim, donor, receiver }) {
     claimId: claim._id,
     donorName: donor?.businessName || 'FoodLoop Donor',
     itemLabel,
-    weightKg: estimateWeightKg(claim.claimedQuantity, donation.unit),
+    ...shareOf(donation, claim.claimedQuantity),
+    itemQuantity: claim.claimedQuantity,
+    itemUnit: donation.unit,
     locationLabel: donation.pickupAddress || 'Pickup location TBC',
     recipientLabel,
     expiresAt: normalizeExpiryDate(donation.expiryDate),
+    pickupFrom: donation.pickupFrom || null,
+    pickupUntil: donation.pickupUntil || null,
+    receiveUntil: claim.receiveUntil || null,
     status: 'available',
+    mode: claim.collection === 'self' ? 'self' : 'driver',
+    ...makeHandoverCodes(),
     distanceKm,
     pickupLocation: pickupLoc,
     dropoffLocation: dropLoc,
-    driverLocation: pickupLoc,
+    pickupAddress: donation.pickupAddress || '',
+    dropoffAddress,
+    pickupApproximate: !foundPickup,
+    dropoffApproximate: !foundDrop,
+    // No driver yet: the driver's own position is reported once one accepts
+    driverLocation: null,
     // Same 25 km/h estimate the live location updates use
     etaMinutes: Math.max(1, Math.round((distanceKm / 25) * 60)),
     journey: [
@@ -146,6 +194,13 @@ async function createPickupForClaim({ donation, claim, donor, receiver }) {
         tone: 'blue',
       },
       {
+        title: 'Collect from donor',
+        detail: `Collect from ${donor?.businessName || 'the donor'}`,
+        timeLabel: '',
+        status: 'pending',
+        tone: 'blue',
+      },
+      {
         title: 'Deliver to receiver',
         detail: `Deliver to ${recipientLabel}`,
         timeLabel: '',
@@ -157,6 +212,7 @@ async function createPickupForClaim({ donation, claim, donor, receiver }) {
 }
 
 module.exports = {
+  shareOf,
   normalizeExpiryDate,
   createPickupForClaim,
 };

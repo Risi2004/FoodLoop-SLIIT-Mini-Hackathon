@@ -19,9 +19,6 @@
   min-height: 72px;
 }
 
-.new-donation__date {
-  max-width: 280px;
-}
 
 .new-donation__qty {
   display: grid;
