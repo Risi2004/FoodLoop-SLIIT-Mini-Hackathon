@@ -4,6 +4,7 @@ const Receiver = require('../models/Receiver');
 const Donation = require('../models/Donation');
 const DonationClaim = require('../models/DonationClaim');
 const Pickup = require('../models/Pickup');
+const Report = require('../models/Report');
 const ApiError = require('../utils/ApiError');
 const notificationEvents = require('./notificationEvents.service');
 const { closeOpenWork } = require('./suspension.service');
@@ -85,7 +86,7 @@ function pastTense(action) {
 
 /** Headline numbers for the admin overview, from data the app already keeps. */
 async function overview() {
-  const [accountRows, activeDonations, pendingClaims, pickupRows, inProgress] = await Promise.all([
+  const [accountRows, activeDonations, pendingClaims, pickupRows, inProgress, openReports] = await Promise.all([
     User.aggregate([
       { $match: { role: { $in: MEMBER_ROLES } } },
       { $group: { _id: { role: '$role', status: { $ifNull: ['$status', VERIFIED] } }, count: { $sum: 1 } } },
@@ -99,6 +100,7 @@ async function overview() {
       .select('trackingId itemLabel donorName recipientLabel status driver updatedAt')
       .populate('driver', 'name')
       .lean(),
+    Report.countDocuments({ status: 'open' }),
   ]);
 
   const accounts = {};
@@ -116,6 +118,7 @@ async function overview() {
     waitingForApproval: MEMBER_ROLES.reduce((n, role) => n + accounts[role][PENDING], 0),
     activeDonations,
     pendingClaims,
+    openReports,
     deliveries: {
       waitingForDriver: deliveries.available || 0,
       inProgress: IN_PROGRESS.reduce((n, s) => n + (deliveries[s] || 0), 0),

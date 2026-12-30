@@ -1,4 +1,5 @@
 const adminService = require('../services/admin.service');
+const reportService = require('../services/report.service');
 const ApiResponse = require('../utils/ApiResponse');
 const asyncHandler = require('../utils/asyncHandler');
 
@@ -34,4 +35,22 @@ const getOverview = asyncHandler(async (req, res) => {
   res.status(200).json(new ApiResponse(200, overview, 'Overview retrieved.'));
 });
 
-module.exports = { listAccounts, reviewAccount, getOverview };
+/**
+ * @route  GET /api/admin/reports?status=open|resolved
+ * @access Private (ADMIN)
+ */
+const listReports = asyncHandler(async (req, res) => {
+  const reports = await reportService.listReports({ status: req.query.status ? String(req.query.status) : undefined });
+  res.status(200).json(new ApiResponse(200, { reports }, 'Reports retrieved.'));
+});
+
+/**
+ * @route  POST /api/admin/reports/:id/resolve  { note }
+ * @access Private (ADMIN)
+ */
+const resolveReport = asyncHandler(async (req, res) => {
+  const report = await reportService.resolveReport(req.params.id, req.body?.note);
+  res.status(200).json(new ApiResponse(200, { report }, 'Report closed.'));
+});
+
+module.exports = { listAccounts, reviewAccount, getOverview, listReports, resolveReport };

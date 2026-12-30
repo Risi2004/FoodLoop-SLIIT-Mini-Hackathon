@@ -5,6 +5,7 @@ const authRoutes = require('./auth.routes');
 const { requireApproved } = require('../middleware/approval.middleware');
 const adminRoutes = require('./admin.routes');
 const notificationRoutes = require('./notification.routes');
+const reportRoutes = require('./report.routes');
 const donorRoutes = require('./donorRoutes');
 const receiverRoutes = require('./receiverRoutes');
 const donationRoutes = require('./donationRoutes');
@@ -27,6 +28,8 @@ router.use('/auth', authRoutes);
 router.use('/admin', adminRoutes);
 // Each account's notifications, alert settings and devices
 router.use('/notifications', notificationRoutes);
+// Problems people on a delivery report to the admins
+router.use('/reports', reportRoutes);
 router.use('/donors', donorRoutes);
 router.use('/receivers', receiverRoutes);
 // Accounts waiting for approval can look but not act on food or deliveries
