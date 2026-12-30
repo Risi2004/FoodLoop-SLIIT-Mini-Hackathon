@@ -1,6 +1,7 @@
 const asyncHandler = require("../utils/asyncHandler");
 const pickupService = require("../services/pickup.service");
 const driverService = require("../services/driver.service");
+const Driver = require("../models/Driver");
 
 /** The acting driver always comes from the token, never from the request. */
 async function currentDriverId(req) {
@@ -24,9 +25,24 @@ function locationFrom(source) {
   return { lat: source.lat, lng: source.lng, accuracy: source.accuracy };
 }
 
+/** Remember where this driver is, for "new job near you". Best effort. */
+async function rememberDriverAt(req, location) {
+  const lat = Number(location?.lat);
+  const lng = Number(location?.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+  try {
+    const driverId = await currentDriverId(req);
+    await Driver.updateOne({ _id: driverId }, { lastLocation: { lat, lng, at: new Date() } });
+  } catch {
+    /* not knowing where they are only means alerts aren't filtered by distance */
+  }
+}
+
 const getAvailable = asyncHandler(async (req, res) => {
   // ?lat=&lng= sorts the board nearest first
-  const result = await pickupService.getAvailablePickups(locationFrom(req.query));
+  const near = locationFrom(req.query);
+  const result = await pickupService.getAvailablePickups(near);
+  await rememberDriverAt(req, near);
   res.json(result);
 });
 
@@ -72,6 +88,7 @@ const updateLocation = asyncHandler(async (req, res) => {
     await currentDriverId(req),
     locationFrom(req.body)
   );
+  await rememberDriverAt(req, req.body);
   res.json(pickup);
 });
 

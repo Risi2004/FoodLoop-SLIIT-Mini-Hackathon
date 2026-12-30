@@ -14,6 +14,7 @@ const { geocodeAddress } = require('../services/geocode.service');
 const { checkClaimWindow, checkWindow } = require('../services/deliveryWindow.service');
 const { haversineKm } = require('../utils/geo');
 const Receiver = require('../models/Receiver');
+const notificationEvents = require('../services/notificationEvents.service');
 
 /** A Date from an ISO string or date, or null when absent; NaN date when invalid. */
 function parseDate(value) {
@@ -155,6 +156,8 @@ exports.createDonation = async (req, res) => {
       ...(servings != null ? { servings } : {}),
     });
     await donation.save();
+    // Not awaited: telling every nearby receiver shouldn't hold up the donor
+    notificationEvents.donationPosted(donation, donor);
 
     res.status(201).json(donation.toObject());
   } catch (err) {
@@ -326,6 +329,7 @@ exports.claimDonation = async (req, res) => {
       updatedDonation.status = 'fulfilled';
       await updatedDonation.save();
     }
+    await notificationEvents.claimMade({ donation: updatedDonation, claim, pickup, receiver });
 
     res.json({
       donation: updatedDonation,

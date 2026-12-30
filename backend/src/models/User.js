@@ -116,6 +116,14 @@ const UserSchema = new mongoose.Schema({
     default: null
   },
 
+  // Which kinds of notification stay off this person's phone or computer
+  // (they still appear in the app), and how far "near you" reaches for new
+  // jobs or food. Unset means everything is on, at the role's usual distance.
+  notificationPrefs: {
+    muted: { type: [String], default: undefined },
+    nearbyKm: { type: Number, min: 1, max: 100 }
+  },
+
   // Notification ids this user has cleared, so they stay cleared on every device
   dismissedNotifications: {
     type: [String],

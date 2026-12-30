@@ -9,6 +9,7 @@ const User = require("../models/User");
 const ApiError = require("../utils/ApiError");
 const { haversineKm } = require("../utils/geo");
 const { checkDriverWindow } = require("./deliveryWindow.service");
+const notificationEvents = require("./notificationEvents.service");
 
 /**
  * A delivery moves through these stages:
@@ -60,7 +61,10 @@ function stepTime(date) {
   return date ? new Date(date).toLocaleString() : "";
 }
 
-/** Keep the receiver's claim in step with its delivery. */
+/**
+ * Keep the receiver's claim in step with its delivery, and tell the people
+ * on it. Every stage change goes through here.
+ */
 async function syncClaimStatus(pickup, status) {
   if (pickup.claimId) {
     await DonationClaim.updateOne({ _id: pickup.claimId }, { status });
@@ -71,6 +75,7 @@ async function syncClaimStatus(pickup, status) {
       { status }
     );
   }
+  await notificationEvents.deliveryChanged(pickup, status);
 }
 
 /** The four steps everyone sees, worked out from the pickup's own timestamps. */
@@ -697,6 +702,7 @@ async function switchToSelfCollect(claimId) {
   pickup.journey = buildJourney(pickup);
   await pickup.save();
   await DonationClaim.updateOne({ _id: claimId }, { collection: "self" });
+  await notificationEvents.selfCollectChosen(pickup);
   return pickup;
 }
 

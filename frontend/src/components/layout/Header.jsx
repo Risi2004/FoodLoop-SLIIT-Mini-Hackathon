@@ -6,6 +6,7 @@ import authService from '../../services/auth.service'
 import { useAuth } from '../../context/AuthContext'
 import { getRoleConfig } from '../../config/navConfig'
 import { displayNameOf, initialsOf } from '../../utils/profile'
+import useUnreadCount from '../../hooks/useUnreadCount'
 import './Header.css'
 
 /** Top bar for signed-in pages: role navigation and an account menu. */
@@ -16,6 +17,7 @@ export default function Header({ role = 'DRIVER' }) {
   // From the auth context, so a profile save renames the header straight away
   const { user } = useAuth()
   const name = displayNameOf(user)
+  const unread = useUnreadCount(Boolean(config.notifications))
 
   const [menuOpen, setMenuOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -70,9 +72,14 @@ export default function Header({ role = 'DRIVER' }) {
             <NavLink
               to={config.notifications}
               className={linkClass('app-header__icon')}
-              aria-label="Notifications"
+              aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
             >
               <Bell size={18} strokeWidth={1.7} />
+              {unread > 0 && (
+                <span className="app-header__badge" aria-hidden="true">
+                  {unread > 9 ? '9+' : unread}
+                </span>
+              )}
             </NavLink>
           )}
 

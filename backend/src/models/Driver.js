@@ -41,6 +41,12 @@ const driverSchema = new mongoose.Schema(
       default: "scooter",
     },
     vehicleNumber: { type: String, default: "", trim: true },
+    // Where the driver last opened the board or sent a position from, so
+    // "new job near you" goes to drivers who are actually near
+    lastLocation: {
+      type: new mongoose.Schema({ lat: Number, lng: Number, at: Date }, { _id: false }),
+      default: null,
+    },
     joinedAt: { type: Date, default: Date.now },
     verification: {
       type: [verificationSchema],

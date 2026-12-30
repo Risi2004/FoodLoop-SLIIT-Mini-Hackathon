@@ -97,3 +97,19 @@
 .notification__dot--amber {
   background: #c08a2b;
 }
+
+.notification.is-unread {
+  background: var(--ui-tint, rgba(47, 107, 63, 0.04));
+}
+
+.notification__new {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 7px;
+  border-radius: var(--ui-pill);
+  background: var(--ui-green-soft);
+  color: var(--ui-green-strong);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  vertical-align: 2px;
+}

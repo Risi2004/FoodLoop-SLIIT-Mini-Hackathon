@@ -5,6 +5,7 @@ const Donation = require('../models/Donation');
 const DonationClaim = require('../models/DonationClaim');
 const Pickup = require('../models/Pickup');
 const ApiError = require('../utils/ApiError');
+const notificationEvents = require('./notificationEvents.service');
 const { USER_ROLES, ACCOUNT_STATUS } = require('../config/constants');
 
 const { PENDING, VERIFIED, REJECTED, SUSPENDED } = ACCOUNT_STATUS;
@@ -70,6 +71,7 @@ async function reviewAccount(userId, action, reason) {
     await Receiver.updateOne({ userId: user._id }, { isVerifiedByAdmin: verified });
   }
 
+  await notificationEvents.accountReviewed(user, action);
   return user.toJSON({ virtuals: true });
 }
 
