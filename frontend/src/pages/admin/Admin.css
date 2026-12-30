@@ -216,3 +216,23 @@
   padding-block: 10px;
   resize: vertical;
 }
+
+/* ---------- Reports ---------- */
+
+.admin-report__status {
+  margin-left: 8px;
+  vertical-align: 1px;
+}
+
+.admin-report__details {
+  padding: 12px 14px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-band);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ui-ink-2);
+}
+
+.admin-account__meta a {
+  color: var(--ui-green);
+}

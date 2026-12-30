@@ -71,6 +71,11 @@ export default function AdminDashboard() {
                 <strong className="app-stat__value">{overview.waitingForApproval}</strong>
                 <span className="app-stat__note">New accounts to check</span>
               </Link>
+              <Link to="/admin/reports" className="app-stat admin-page__stat-link">
+                <span className="app-stat__label">Open reports</span>
+                <strong className="app-stat__value">{overview.openReports ?? 0}</strong>
+                <span className="app-stat__note">Problems to look into</span>
+              </Link>
               <div className="app-stat">
                 <span className="app-stat__label">Open donations</span>
                 <strong className="app-stat__value">{overview.activeDonations}</strong>

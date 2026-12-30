@@ -41,6 +41,7 @@ const TermsConditions = lazy(() => import('./pages/TermsConditions'))
 const DigitalReceipt = lazy(() => import('./pages/DigitalReceipt'))
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
 const UserManagement = lazy(() => import('./pages/admin/UserManagement'))
+const AdminReports = lazy(() => import('./pages/admin/Reports'))
 
 /** Outlet-based role gate (same storage keys as driver RequireRole) */
 function RoleOutlet({ allow = [] }) {
@@ -86,6 +87,7 @@ function App() {
                 <Route element={<SmartLayout />}>
                   <Route path="/admin" element={<AdminDashboard />} />
                   <Route path="/admin/users" element={<UserManagement />} />
+                  <Route path="/admin/reports" element={<AdminReports />} />
                 </Route>
               </Route>
 

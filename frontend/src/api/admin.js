@@ -27,3 +27,18 @@ export async function reviewAccount(id, action, reason = '') {
   })
   return res.data || {}
 }
+
+/** Problem reports: status 'open' or 'resolved'. */
+export async function listReports(status = 'open') {
+  const res = await apiRequest(`/api/admin/reports?status=${status}`)
+  return res.data?.reports || []
+}
+
+/** Close a report; the note is sent to the person who reported it. */
+export async function resolveReport(id, note) {
+  const res = await apiRequest(`/api/admin/reports/${id}/resolve`, {
+    method: 'POST',
+    body: JSON.stringify({ note }),
+  })
+  return res.data?.report
+}

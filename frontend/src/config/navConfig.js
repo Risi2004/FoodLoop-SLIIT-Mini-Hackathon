@@ -21,6 +21,7 @@ export const RECEIVER_NAV = [
 export const ADMIN_NAV = [
   { to: '/admin', label: 'Overview', end: true },
   { to: '/admin/users', label: 'Accounts' },
+  { to: '/admin/reports', label: 'Reports' },
 ]
 
 const ABOUT_LINK = { to: '/about', label: 'About' }
