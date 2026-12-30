@@ -6,6 +6,7 @@ const DonationClaim = require('../models/DonationClaim');
 const Pickup = require('../models/Pickup');
 const ApiError = require('../utils/ApiError');
 const notificationEvents = require('./notificationEvents.service');
+const { closeOpenWork } = require('./suspension.service');
 const { USER_ROLES, ACCOUNT_STATUS } = require('../config/constants');
 
 const { PENDING, VERIFIED, REJECTED, SUSPENDED } = ACCOUNT_STATUS;
@@ -39,7 +40,7 @@ async function listAccounts({ status, role } = {}) {
   return users.map((u) => u.toJSON({ virtuals: true }));
 }
 
-/** Approve, reject, suspend or reinstate one account. */
+/** Approve, reject, suspend or reinstate one account. Returns { user, cleanup }. */
 async function reviewAccount(userId, action, reason) {
   const rule = ACTIONS[action];
   if (!rule) throw new ApiError(400, 'Unknown review action.');
@@ -71,8 +72,11 @@ async function reviewAccount(userId, action, reason) {
     await Receiver.updateOne({ userId: user._id }, { isVerifiedByAdmin: verified });
   }
 
+  // A suspended account's listings, claims and jobs don't carry on without it
+  const cleanup = rule.to === SUSPENDED ? await closeOpenWork(user) : null;
+
   await notificationEvents.accountReviewed(user, action);
-  return user.toJSON({ virtuals: true });
+  return { user: user.toJSON({ virtuals: true }), cleanup };
 }
 
 function pastTense(action) {

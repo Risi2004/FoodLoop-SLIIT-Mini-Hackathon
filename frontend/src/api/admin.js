@@ -16,11 +16,14 @@ export async function listAccounts({ status, role } = {}) {
   return res.data?.accounts || []
 }
 
-/** approve | reject | suspend | reinstate. Reject and suspend need a reason. */
+/**
+ * approve | reject | suspend | reinstate. Reject and suspend need a reason.
+ * Returns { user, cleanup }: cleanup says what suspending closed.
+ */
 export async function reviewAccount(id, action, reason = '') {
   const res = await apiRequest(`/api/admin/accounts/${id}/${action}`, {
     method: 'POST',
     body: JSON.stringify({ reason }),
   })
-  return res.data?.user
+  return res.data || {}
 }

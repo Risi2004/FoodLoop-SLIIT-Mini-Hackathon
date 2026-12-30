@@ -20,8 +20,9 @@ const listAccounts = asyncHandler(async (req, res) => {
  * @access Private (ADMIN)
  */
 const reviewAccount = asyncHandler(async (req, res) => {
-  const user = await adminService.reviewAccount(req.params.id, req.params.action, req.body?.reason);
-  res.status(200).json(new ApiResponse(200, { user }, 'Account updated.'));
+  // cleanup: what suspending closed, e.g. { withdrawnDonations, cancelledDeliveries, stillOnTheWay }
+  const { user, cleanup } = await adminService.reviewAccount(req.params.id, req.params.action, req.body?.reason);
+  res.status(200).json(new ApiResponse(200, { user, cleanup }, 'Account updated.'));
 });
 
 /**
