@@ -26,6 +26,7 @@ import LiveJourney from '../components/tracking/LiveJourney'
 import { ageLabel, directionsUrl, distanceKm, fromPosition, isPoint } from '../utils/geo'
 import { formatKm, pickupStage, loadLabel } from '../utils/pickups'
 import './Tracking.css'
+import SafetyTags from '../components/ui/SafetyTags'
 
 const VEHICLES = { scooter: 'Scooter', motorcycle: 'Motorcycle', car: 'Car', truck: 'Truck' }
 // Fixes rougher than this are wi-fi or cell-tower guesses, not GPS
@@ -400,6 +401,7 @@ export default function Tracking() {
 
               <section className="app-panel">
                 <h2 className="app-panel__title tracking-page__panel-title">Delivery</h2>
+                <SafetyTags item={pickup} className="tracking-page__safety" />
                 <ul className="tracking-details">
                   <li>
                     <Package size={15} strokeWidth={1.7} aria-hidden="true" />

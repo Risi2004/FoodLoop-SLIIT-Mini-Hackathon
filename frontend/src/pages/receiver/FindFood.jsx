@@ -19,6 +19,7 @@ import { getActiveDonations, claimDonation, getReceiverDropoff } from '../../api
 import { distanceLabel, expiryLabel, pickupWindowLabel } from '../../utils/donations'
 import { currentPosition, isPoint } from '../../utils/geo'
 import './FindFood.css'
+import SafetyTags from '../../components/ui/SafetyTags'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -264,6 +265,7 @@ export default function FindFood() {
                 {donation.description && (
                   <p className="ui-small listing__desc">{donation.description}</p>
                 )}
+                <SafetyTags item={donation} className="listing__safety" />
                 <ul className="listing__meta">
                   <li>
                     <Store size={14} strokeWidth={1.7} aria-hidden="true" />
@@ -296,6 +298,9 @@ export default function FindFood() {
                       name: donation.foodName,
                       max: donation.remainingQuantity,
                       unit: donation.unit,
+                      allergens: donation.allergens,
+                      allergensDeclared: donation.allergensDeclared,
+                      keepCold: donation.keepCold,
                     })
                   }
                 >

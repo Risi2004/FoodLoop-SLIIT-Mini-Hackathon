@@ -1,6 +1,7 @@
 import { AlertTriangle, Clock, MapPin, Navigation, Package, Route } from 'lucide-react'
 import { formatDuration, formatKm } from '../../utils/pickups'
 import './PickupCard.css'
+import SafetyTags from '../ui/SafetyTags'
 
 /** One pickup waiting for a driver. Clicking the card selects it; the button takes it. */
 export default function PickupCard({ pickup, selected, onSelect, onConfirm, confirming = false }) {
@@ -34,6 +35,8 @@ export default function PickupCard({ pickup, selected, onSelect, onConfirm, conf
           <span className="pickup-card__trip">{formatKm(distanceKm)} trip</span>
         )}
       </div>
+
+      <SafetyTags item={pickup} className="pickup-card__safety" />
 
       <ul className="pickup-card__meta">
         <li>
