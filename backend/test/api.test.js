@@ -572,6 +572,26 @@ test.describe('API', { skip }, () => {
     assert.equal(res.status, 200);
   });
 
+  test('food that was already collected can no longer be withdrawn', async () => {
+    await freeDriver();
+    const Donation = require('../src/models/Donation');
+    const pickup = await claimedPickup('Collected loaves');
+    const canWithdraw = async () => {
+      const { body } = await call('GET', '/donations/mine', { as: 'donor' });
+      return body.find((d) => d._id === String(pickup.donationId)).canWithdraw;
+    };
+    await Donation.updateOne({ _id: pickup.donationId }, { status: 'fulfilled', remainingQuantity: 0 });
+    assert.equal(await canWithdraw(), true, 'claimed, but still at the donor');
+
+    await call('POST', `/pickups/${pickup._id}/confirm`, { as: 'driver' });
+    await call('POST', `/pickups/${pickup._id}/collect`, { as: 'driver' });
+    assert.equal(await canWithdraw(), false);
+    const res = await call('POST', `/donations/${pickup.donationId}/withdraw`, { as: 'donor' });
+    assert.equal(res.status, 409);
+    assert.equal((await Donation.findById(pickup.donationId)).status, 'fulfilled');
+    await call('POST', `/pickups/${pickup._id}/complete`, { as: 'driver' });
+  });
+
   test('a donor can withdraw a donation; uncollected deliveries are called off', async () => {
     await freeDriver();
     const Donation = require('../src/models/Donation');

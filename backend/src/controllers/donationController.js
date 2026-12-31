@@ -380,8 +380,18 @@ exports.getDonorDonations = async (req, res) => {
     const user = await loadAuthUser(req);
     const donor = await ensureDonorForUser(user);
     const donations = await Donation.find({ donorId: donor._id })
-      .sort({ createdAt: -1 });
-    res.json(donations);
+      .sort({ createdAt: -1 })
+      .lean();
+    const uncollected = await uncollectedDonationIds(donations.map((d) => d._id));
+    const now = new Date();
+    res.json(
+      donations.map((d) => ({
+        ...d,
+        canWithdraw:
+          (d.status === 'active' && !(d.expiryDate && d.expiryDate <= now)) ||
+          (d.status === 'fulfilled' && uncollected.has(String(d._id))),
+      }))
+    );
   } catch (err) {
     console.error(err);
     const status = err.statusCode || 500;
@@ -393,6 +403,15 @@ const Pickup = require('../models/Pickup');
 
 // Deliveries still on their way to the receiver
 const OPEN_PICKUP = ['available', 'assigned', 'in_transit'];
+
+/** Of these donations, the ids with claimed food nobody has collected yet. */
+async function uncollectedDonationIds(donationIds) {
+  const ids = await Pickup.distinct('donationId', {
+    donationId: { $in: donationIds },
+    status: { $in: ['available', 'assigned'] },
+  });
+  return new Set(ids.map(String));
+}
 
 /** Pickups keyed by claim id, so each claim can show its delivery state. */
 async function pickupsByClaim(claimIds, codeField = null) {
@@ -571,8 +590,11 @@ exports.withdrawDonation = async (req, res) => {
     }
     const user = await loadAuthUser(req);
     const donor = await ensureDonorForUser(user);
+    // Once all of it is claimed and collected there is nothing left to withdraw
+    const uncollected = await uncollectedDonationIds([req.params.id]);
+    const withdrawable = uncollected.size ? ['active', 'fulfilled'] : ['active'];
     const donation = await Donation.findOneAndUpdate(
-      { _id: req.params.id, donorId: donor._id, status: { $in: ['active', 'fulfilled'] } },
+      { _id: req.params.id, donorId: donor._id, status: { $in: withdrawable } },
       { status: 'withdrawn', remainingQuantity: 0 },
       { new: true }
     );
