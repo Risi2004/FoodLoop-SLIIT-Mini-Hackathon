@@ -560,6 +560,30 @@ async function releasePickup(pickupId, driverId) {
   return populated(pickup._id);
 }
 
+/**
+ * Put every job a driver accepted but hasn't collected back on the board,
+ * e.g. when their account is suspended. Food already in their vehicle stays
+ * with them. Returns how many jobs went back.
+ */
+async function releaseJobsOf(driverId) {
+  const held = await Pickup.find({ driver: driverId, status: "assigned" }).select("_id");
+  let released = 0;
+  for (const { _id } of held) {
+    const pickup = await Pickup.findOneAndUpdate(
+      { _id, driver: driverId, status: "assigned" },
+      { status: "available", driver: null, assignedAt: null, driverLocation: null, driverLocationAt: null },
+      { new: true }
+    );
+    if (!pickup) continue; // collected a moment ago
+    pickup.distanceKm = haversineKm(pickup.pickupLocation, pickup.dropoffLocation) ?? pickup.distanceKm;
+    pickup.journey = buildJourney(pickup);
+    await pickup.save();
+    await syncClaimStatus(pickup, "pending");
+    released += 1;
+  }
+  return released;
+}
+
 /** The driver has the food: the route switches to the receiver. */
 async function collectPickup(pickupId, driverId, { location = null, force = false, code = null } = {}) {
   const pickup = await loadOwnPickup(pickupId, driverId, ["assigned"], { withCodes: true });
@@ -748,6 +772,7 @@ module.exports = {
   getTrackingDetails,
   confirmPickup,
   releasePickup,
+  releaseJobsOf,
   collectPickup,
   updateDriverLocation,
   completePickup,

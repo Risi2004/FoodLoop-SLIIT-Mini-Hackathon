@@ -16,11 +16,29 @@ export async function listAccounts({ status, role } = {}) {
   return res.data?.accounts || []
 }
 
-/** approve | reject | suspend | reinstate. Reject and suspend need a reason. */
+/**
+ * approve | reject | suspend | reinstate. Reject and suspend need a reason.
+ * Returns { user, cleanup }: cleanup says what suspending closed.
+ */
 export async function reviewAccount(id, action, reason = '') {
   const res = await apiRequest(`/api/admin/accounts/${id}/${action}`, {
     method: 'POST',
     body: JSON.stringify({ reason }),
   })
-  return res.data?.user
+  return res.data || {}
+}
+
+/** Problem reports: status 'open' or 'resolved'. */
+export async function listReports(status = 'open') {
+  const res = await apiRequest(`/api/admin/reports?status=${status}`)
+  return res.data?.reports || []
+}
+
+/** Close a report; the note is sent to the person who reported it. */
+export async function resolveReport(id, note) {
+  const res = await apiRequest(`/api/admin/reports/${id}/resolve`, {
+    method: 'POST',
+    body: JSON.stringify({ note }),
+  })
+  return res.data?.report
 }

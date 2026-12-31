@@ -48,6 +48,23 @@ const DOCUMENTS = [
   ['profilePhoto', 'Profile photo'],
 ]
 
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+/** "2 listings withdrawn, 1 delivery called off." — what suspending closed. */
+function cleanupText(cleanup) {
+  if (!cleanup) return ''
+  const parts = []
+  if (cleanup.withdrawnDonations) parts.push(`${plural(cleanup.withdrawnDonations, 'listing')} withdrawn`)
+  if (cleanup.cancelledDeliveries) parts.push(`${plural(cleanup.cancelledDeliveries, 'delivery', 'deliveries')} called off`)
+  if (cleanup.cancelledClaims) parts.push(`${plural(cleanup.cancelledClaims, 'claim')} cancelled`)
+  if (cleanup.releasedJobs) parts.push(`${plural(cleanup.releasedJobs, 'job')} handed back to other drivers`)
+  let text = parts.length ? `${parts.join(', ')}.` : 'They had nothing open.'
+  if (cleanup.stillOnTheWay) {
+    text += ` ${plural(cleanup.stillOnTheWay, 'delivery', 'deliveries')} already on the road will still finish.`
+  }
+  return text
+}
+
 function kindOf(account) {
   if (account.role === 'DRIVER') {
     return [account.vehicleType, account.vehicleNumber].filter(Boolean).join(' · ')
@@ -93,9 +110,9 @@ export default function UserManagement() {
   }
 
   // The account moves to another tab once it's reviewed
-  function onReviewed(account, action) {
+  function onReviewed(account, action, cleanup) {
     setAccounts((list) => list.filter((a) => a._id !== account._id))
-    setNotice(`${displayNameOf(account)} was ${DONE[action]}.`)
+    setNotice(`${displayNameOf(account)} was ${DONE[action]}. ${cleanupText(cleanup)}`.trim())
   }
 
   return (
@@ -187,8 +204,8 @@ function AccountCard({ account, onReviewed }) {
     setBusy(true)
     setError('')
     try {
-      await reviewAccount(account._id, action, note)
-      onReviewed(account, action)
+      const { cleanup } = await reviewAccount(account._id, action, note)
+      onReviewed(account, action, cleanup)
     } catch (err) {
       setError(err.message || 'That didn’t work. Try again.')
       setBusy(false)

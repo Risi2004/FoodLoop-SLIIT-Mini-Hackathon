@@ -11,5 +11,7 @@ router.use(authenticate, authorize(USER_ROLES.ADMIN));
 router.get('/overview', controller.getOverview);
 router.get('/accounts', controller.listAccounts);
 router.post('/accounts/:id/:action', controller.reviewAccount);
+router.get('/reports', controller.listReports);
+router.post('/reports/:id/resolve', controller.resolveReport);
 
 module.exports = router;

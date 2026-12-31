@@ -4,6 +4,7 @@ import { AlertCircle, CheckCircle2, Minus, Plus } from 'lucide-react'
 import AppHead from '../../components/ui/AppHead'
 import { createDonation } from '../../api/donationApi'
 import LocationPicker from '../../components/location/LocationPicker'
+import { ALLERGENS } from '../../utils/foodSafety'
 import { isPoint } from '../../utils/geo'
 import './NewDonation.css'
 
@@ -61,6 +62,9 @@ export default function NewDonation() {
     pickupUntil: '',
   })
   const [location, setLocation] = useState(null)
+  // null until the donor answers; [] means "none of these"
+  const [allergens, setAllergens] = useState(null)
+  const [keepCold, setKeepCold] = useState(false)
   // Earliest time the pickers offer; the server re-checks the real minimum on submit
   const [openedAt] = useState(() => localInput(Date.now()))
   const [confirmed, setConfirmed] = useState(false)
@@ -80,6 +84,13 @@ export default function NewDonation() {
     }))
   }
 
+  function toggleAllergen(key) {
+    setAllergens((prev) => {
+      const list = prev || []
+      return list.includes(key) ? list.filter((k) => k !== key) : [...list, key]
+    })
+  }
+
   async function handleSubmit(event) {
     event.preventDefault()
     if (!confirmed) {
@@ -94,6 +105,10 @@ export default function NewDonation() {
     const weight = form.unit === 'kg' ? Number(form.totalQuantity) : Number(form.weightKg)
     if (!(weight > 0)) {
       setError('Give the approximate total weight in kg. Drivers need it to know if it fits their vehicle.')
+      return
+    }
+    if (allergens === null) {
+      setError('Say whether it contains any of the common allergens, or choose “None of these”.')
       return
     }
     const problem = timeProblem(form)
@@ -113,6 +128,8 @@ export default function NewDonation() {
         unit: form.unit,
         weightKg: weight,
         ...(form.servings && { servings: Number(form.servings) }),
+        allergens,
+        keepCold,
         pickupAddress: form.pickupAddress.trim(),
         location,
         expiryDate: toInstant(form.expiryDate),
@@ -161,7 +178,7 @@ export default function NewDonation() {
                   rows={3}
                   value={form.description}
                   onChange={handleChange}
-                  placeholder="What it is, how it’s packed, whether it needs to be kept cold, any allergens"
+                  placeholder="What it is, how it’s packed, anything a receiver should know"
                 />
               </label>
 
@@ -243,6 +260,44 @@ export default function NewDonation() {
                   <span className="ui-hint">For ready meals. Leave empty for raw food or groceries.</span>
                 </label>
               </div>
+            </section>
+
+            <section className="app-panel ui-form-grid">
+              <h2 className="app-panel__title">Food safety</h2>
+
+              <fieldset className="ui-field new-donation__allergens">
+                <legend className="ui-label">Does it contain any of these?</legend>
+                <div className="new-donation__chips">
+                  {ALLERGENS.map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      className={`new-donation__chip${allergens?.includes(key) ? ' is-on' : ''}`}
+                      aria-pressed={Boolean(allergens?.includes(key))}
+                      onClick={() => toggleAllergen(key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className={`new-donation__chip new-donation__chip--none${allergens?.length === 0 ? ' is-on' : ''}`}
+                    aria-pressed={allergens?.length === 0}
+                    onClick={() => setAllergens([])}
+                  >
+                    None of these
+                  </button>
+                </div>
+                <span className="ui-hint">Receivers feed children and older people, so they need to know.</span>
+              </fieldset>
+
+              <label className="new-donation__cold">
+                <input type="checkbox" checked={keepCold} onChange={(e) => setKeepCold(e.target.checked)} />
+                <span>
+                  <strong>Needs to stay cold</strong>
+                  <span className="ui-hint">It must go in a fridge or cool box. Drivers will see this before accepting.</span>
+                </span>
+              </label>
             </section>
 
             <section className="app-panel ui-form-grid">

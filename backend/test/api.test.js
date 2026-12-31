@@ -719,4 +719,33 @@ test.describe('API', { skip }, () => {
     res = await call('POST', `/pickups/${taken._id}/release`, { as: 'driver' });
     assert.equal(res.status, 200);
   });
+  test('allergens and keep-cold travel from the listing to the delivery', async () => {
+    const Pickup = require('../src/models/Pickup');
+    await freeDriver();
+    const base = { foodName: 'Milk rice', totalQuantity: 6, unit: 'portions', weightKg: 3, pickupAddress: 'Somewhere', expiryDate: tomorrow(), location: DONOR_SPOT };
+
+    let res = await call('POST', '/donations', { as: 'donor', body: { ...base, allergens: ['peanut butter'] } });
+    assert.equal(res.status, 400, 'only the listed allergens');
+    res = await call('POST', '/donations', { as: 'donor', body: { ...base, allergens: 'nuts' } });
+    assert.equal(res.status, 400, 'a list, not a word');
+
+    res = await call('POST', '/donations', { as: 'donor', body: { ...base, allergens: ['dairy', 'nuts', 'dairy'], keepCold: true } });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.deepEqual(res.body.allergens, ['dairy', 'nuts']);
+    assert.equal(res.body.allergensDeclared, true);
+    assert.equal(res.body.keepCold, true);
+
+    res = await call('PUT', `/donations/${res.body._id}/claim`, { as: 'receiver', body: { quantity: 2 } });
+    const pickup = await Pickup.findById(res.body.pickupId).lean();
+    assert.deepEqual(pickup.allergens, ['dairy', 'nuts']);
+    assert.equal(pickup.keepCold, true);
+    const board = await call('GET', '/pickups/available', { as: 'driver' });
+    assert.equal(board.body.pickups.find((p) => p._id === String(pickup._id)).keepCold, true, 'drivers see it');
+
+    res = await call('POST', '/donations', { as: 'donor', body: { ...base, allergens: [] } });
+    assert.equal(res.body.allergensDeclared, true, 'an empty list is "none of these"');
+    res = await call('POST', '/donations', { as: 'donor', body: base });
+    assert.equal(res.body.allergensDeclared, false, 'left out, it is "not stated"');
+    assert.equal(res.body.keepCold, false);
+  });
 });

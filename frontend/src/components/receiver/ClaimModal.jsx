@@ -3,6 +3,7 @@ import { AlertCircle, Minus, Plus, X } from 'lucide-react'
 import LocationPicker from '../location/LocationPicker'
 import { isPoint } from '../../utils/geo'
 import './ClaimModal.css'
+import SafetyTags from '../ui/SafetyTags'
 
 /** A datetime-local value as an ISO instant. */
 const toInstant = (value) => new Date(value).toISOString()
@@ -91,6 +92,7 @@ export default function ClaimModal({ donation, saved, onConfirm, onCancel }) {
             <h2 id="claim-title" className="claim-modal__title">
               {donation.name}
             </h2>
+            <SafetyTags item={donation} className="claim-modal__safety" />
           </div>
           <button type="button" className="claim-modal__close" onClick={onCancel} aria-label="Close">
             <X size={18} strokeWidth={1.8} />

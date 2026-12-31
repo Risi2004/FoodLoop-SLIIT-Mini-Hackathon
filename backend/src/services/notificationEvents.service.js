@@ -356,5 +356,7 @@ module.exports = {
   donationPosted: safely(donationPosted),
   noDriverYet: safely(noDriverYet),
   accountReviewed: safely(accountReviewed),
+  // Not wrapped: callers outside notifications need its errors
+  peopleOn,
   DEFAULT_NEARBY_KM,
 };

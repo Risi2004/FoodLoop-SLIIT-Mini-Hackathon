@@ -6,6 +6,7 @@ import { getTracking } from '../api/pickups'
 import authService from '../services/auth.service'
 import { formatKm, loadLabel } from '../utils/pickups'
 import './DigitalReceipt.css'
+import ReportProblem from '../components/delivery/ReportProblem'
 
 const VEHICLES = { scooter: 'Scooter', motorcycle: 'Motorcycle', car: 'Car', truck: 'Truck' }
 
@@ -33,7 +34,7 @@ function toReceipt(pickup) {
 
 export default function DigitalReceipt() {
   const { id } = useParams()
-  const [state, setState] = useState({ receipt: null, loading: Boolean(id), error: '' })
+  const [state, setState] = useState({ receipt: null, pickup: null, loading: Boolean(id), error: '' })
   const [copied, setCopied] = useState(false)
   const isDriver = authService.getUser()?.role === 'DRIVER'
 
@@ -42,11 +43,11 @@ export default function DigitalReceipt() {
     let active = true
     getTracking(id)
       .then((pickup) => {
-        if (active) setState({ receipt: toReceipt(pickup), loading: false, error: '' })
+        if (active) setState({ receipt: toReceipt(pickup), pickup, loading: false, error: '' })
       })
       .catch((err) => {
         if (active) {
-          setState({ receipt: null, loading: false, error: err.message || 'We couldn’t find this receipt.' })
+          setState({ receipt: null, pickup: null, loading: false, error: err.message || 'We couldn’t find this receipt.' })
         }
       })
     return () => {
@@ -54,7 +55,7 @@ export default function DigitalReceipt() {
     }
   }, [id])
 
-  const { receipt, loading, error } = state
+  const { receipt, pickup, loading, error } = state
 
   function handleShare() {
     if (!receipt) return
@@ -87,6 +88,7 @@ export default function DigitalReceipt() {
           )}
           {receipt && (
             <div className="receipt-page__actions">
+              <ReportProblem pickup={pickup} />
               <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => window.print()}>
                 <Printer size={15} strokeWidth={1.8} />
                 Print or save as PDF

@@ -8,6 +8,7 @@ import { getTracking } from '../api/pickups'
 import { ageLabel, isPoint } from '../utils/geo'
 import { formatKm, pickupStage } from '../utils/pickups'
 import './Tracking.css'
+import ReportProblem from '../components/delivery/ReportProblem'
 
 const VEHICLES = { scooter: 'Scooter', motorcycle: 'Motorcycle', car: 'Car', truck: 'Truck' }
 const POLL_MS = 10000
@@ -114,6 +115,7 @@ export default function FollowDelivery() {
               : `Tracking ${trackingId}`
           }
           back={back}
+          actions={<ReportProblem pickup={pickup} />}
         />
 
         {error && (
