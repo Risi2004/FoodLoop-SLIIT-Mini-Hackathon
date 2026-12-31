@@ -1,0 +1,27 @@
+.demo-page {
+  padding-bottom: var(--ui-section);
+}
+
+.demo-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.demo-page__video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+}
+
+@media (max-width: 640px) {
+  .demo-page__video {
+    border-radius: var(--ui-radius-sm);
+  }
+}

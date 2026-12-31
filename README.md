@@ -12,6 +12,7 @@
 
 <p align="center">
   <a href="https://food-loop-sliit-mini-hackathon.vercel.app"><b>Live site</b></a> ·
+  <a href="https://food-loop-sliit-mini-hackathon.vercel.app/demo"><b>Demo video</b></a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#features">Features</a> ·
   <a href="#stack">Stack</a> ·

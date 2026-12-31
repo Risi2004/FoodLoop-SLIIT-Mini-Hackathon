@@ -16,6 +16,7 @@ const SignupPage = lazy(() => import('./pages/SignupPage'))
 
 const Home = lazy(() => import('./pages/Home'))
 const About = lazy(() => import('./pages/About'))
+const Demo = lazy(() => import('./pages/Demo'))
 const Contact = lazy(() => import('./pages/Contact'))
 const Delivery = lazy(() => import('./pages/Delivery'))
 const MyPickups = lazy(() => import('./pages/MyPickups'))
@@ -85,6 +86,7 @@ function App() {
 
               <Route element={<SmartLayout />}>
                 <Route path="/about" element={<About />} />
+                <Route path="/demo" element={<Demo />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/privacy" element={<PrivacyPolicy />} />
                 <Route path="/terms" element={<TermsConditions />} />

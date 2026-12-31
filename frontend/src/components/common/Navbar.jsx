@@ -30,6 +30,7 @@ function scrollToSection(id) {
 const LINKS = [
   { id: 'home', label: 'Home', to: '/' },
   { id: 'how-it-works', label: 'How it works', to: '/#how-it-works' },
+  { id: 'demo', label: 'Demo', to: '/demo', page: true },
   { id: 'about', label: 'About', to: '/about' },
   { id: 'contact', label: 'Contact', to: '/contact' },
 ]
@@ -77,8 +78,8 @@ export default function Navbar() {
       'aria-current': active ? 'page' : undefined,
       onClick: closeMenu,
     }
-    // On the landing page, section links scroll in place
-    return isHome ? (
+    // On the landing page, links to its own sections scroll in place
+    return isHome && !link.page ? (
       <a
         key={link.id}
         href={`#${link.id}`}
