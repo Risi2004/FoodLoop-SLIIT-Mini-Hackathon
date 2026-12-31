@@ -5,6 +5,7 @@ const Receiver = require('../models/Receiver');
 const Driver = require('../models/Driver');
 const Pickup = require('../models/Pickup');
 const User = require('../models/User');
+const { REPORT_REASONS } = require('../models/Report');
 const { notify } = require('./notify.service');
 const { haversineKm } = require('../utils/geo');
 
@@ -336,6 +337,38 @@ async function accountReviewed(user, action) {
   await notify(user._id, { kind: 'account', title, body, link: home, tone, key: `account:${action}:${Date.now()}` });
 }
 
+/** Account ids of every admin who can still sign in. */
+async function adminIds() {
+  const admins = await User.find({ role: 'ADMIN', status: { $ne: 'SUSPENDED' } }).select('_id').lean();
+  return admins.map((a) => a._id);
+}
+
+/** Someone signed up and can't do anything until an admin approves them. */
+async function accountWaiting(user) {
+  const name = user.businessName || user.receiverName || user.driverName || 'Someone';
+  const role = { DONOR: 'a donor', RECEIVER: 'a receiver', DRIVER: 'a driver' }[user.role] || 'a member';
+  await notify(await adminIds(), {
+    kind: 'signups',
+    title: `${name} is waiting for approval`,
+    body: `They signed up as ${role}. Check their details to approve or reject them.`,
+    link: '/admin/users',
+    tone: 'amber',
+    key: `signup:${user._id}`,
+  });
+}
+
+/** Someone on a delivery reported a problem with someone else on it. */
+async function reportFiled(report) {
+  await notify(await adminIds(), {
+    kind: 'reports',
+    title: `Problem reported on ${report.itemLabel || 'a delivery'}`,
+    body: `The ${report.reporterRole} reported the ${report.aboutRole}: ${REPORT_REASONS[report.reason]}.`,
+    link: '/admin/reports',
+    tone: 'amber',
+    key: `report:${report._id}:filed`,
+  });
+}
+
 /** A notification problem is logged, never passed on to the action that caused it. */
 function safely(fn) {
   return async (...args) => {
@@ -356,6 +389,8 @@ module.exports = {
   donationPosted: safely(donationPosted),
   noDriverYet: safely(noDriverYet),
   accountReviewed: safely(accountReviewed),
+  accountWaiting: safely(accountWaiting),
+  reportFiled: safely(reportFiled),
   // Not wrapped: callers outside notifications need its errors
   peopleOn,
   DEFAULT_NEARBY_KM,

@@ -18,6 +18,7 @@ test.describe('Account approval', { skip }, () => {
   test.before(async () => {
     process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
     process.env.RATE_LIMIT_DISABLED = 'true';
+    process.env.PUSH_DISABLED = 'true';
     mongoose = require('mongoose');
     User = require('../src/models/User');
     Donor = require('../src/models/Donor');
@@ -68,8 +69,15 @@ test.describe('Account approval', { skip }, () => {
     assert.equal(res.status, 201, JSON.stringify(res.body));
     assert.equal(res.body.data.user.status, 'PENDING');
 
+    // The admin hears about it; the person who signed up doesn't
+    const inbox = (await call('GET', '/notifications', { as: 'admin' })).body.data;
+    assert.equal(inbox.unread, 1);
+    assert.equal(inbox.items[0].title, 'New Bakery is waiting for approval');
+    assert.equal(inbox.items[0].link, '/admin/users');
+
     tokens.new = await login('new@example.com');
     assert.equal((await call('GET', '/donations/mine', { as: 'new' })).status, 200, 'can look');
+    assert.equal((await call('GET', '/notifications', { as: 'new' })).body.data.items.length, 0);
 
     const post = await call('POST', '/donations', { as: 'new', body: {} });
     assert.equal(post.status, 403);

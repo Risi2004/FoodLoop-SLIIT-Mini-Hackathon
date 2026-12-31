@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 
 // What a notification is about; people choose per kind which ones alert them
-const NOTIFICATION_KINDS = ['claims', 'deliveries', 'food', 'jobs', 'account'];
+const NOTIFICATION_KINDS = ['claims', 'deliveries', 'food', 'jobs', 'account', 'signups', 'reports'];
 
 const NotificationSchema = new mongoose.Schema(
   {

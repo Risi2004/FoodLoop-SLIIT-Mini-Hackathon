@@ -60,7 +60,11 @@ export default function Notifications() {
       <div className="ui-container">
         <AppHead
           title="Notifications"
-          subtitle="Updates on your food, claims and deliveries."
+          subtitle={
+            role === 'ADMIN'
+              ? 'New accounts and problems that need you.'
+              : 'Updates on your food, claims and deliveries.'
+          }
           actions={
             items.length > 0 && (
               <button

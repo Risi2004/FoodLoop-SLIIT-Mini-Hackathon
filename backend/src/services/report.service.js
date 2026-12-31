@@ -5,7 +5,7 @@ const Pickup = require('../models/Pickup');
 const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
 const { notify } = require('./notify.service');
-const { peopleOn } = require('./notificationEvents.service');
+const { peopleOn, reportFiled } = require('./notificationEvents.service');
 
 // Enough for genuine problems, too few to flood the admins
 const MAX_REPORTS_PER_DAY = 5;
@@ -41,7 +41,7 @@ async function fileReport(reporter, { trackingId, about, reason, details }) {
   const duplicate = await Report.exists({ reporterId: reporter._id, pickupId: pickup._id, aboutRole: about, status: 'open' });
   if (duplicate) throw new ApiError(409, 'You’ve already reported this. An admin will look at it.');
 
-  return Report.create({
+  const report = await Report.create({
     reporterId: reporter._id,
     reporterRole,
     pickupId: pickup._id,
@@ -52,6 +52,8 @@ async function fileReport(reporter, { trackingId, about, reason, details }) {
     reason,
     details: text,
   });
+  await reportFiled(report);
+  return report;
 }
 
 const PERSON_FIELDS = 'email role status businessName receiverName driverName contactNo';

@@ -59,12 +59,12 @@ export const ROLE_CONFIG = {
     profile: '/receiver/profile',
     notifications: '/receiver/notifications',
   }),
-  // Admins have no profile or notifications pages of their own
+  // Admins have no profile page of their own
   ADMIN: roleConfig(ADMIN_NAV, {
     label: 'Admin',
     home: '/admin',
     profile: null,
-    notifications: null,
+    notifications: '/admin/notifications',
   }),
 }
 

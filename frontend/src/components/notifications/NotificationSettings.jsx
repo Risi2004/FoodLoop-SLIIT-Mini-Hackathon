@@ -21,6 +21,10 @@ const KINDS = {
     ['deliveries', 'Delivery updates', 'When food you’re carrying can’t be delivered'],
     ['account', 'Your account', 'Approval and other account news'],
   ],
+  ADMIN: [
+    ['signups', 'New accounts', 'When someone signs up and needs approval'],
+    ['reports', 'Problem reports', 'When someone reports a problem on a delivery'],
+  ],
 }
 
 const NEARBY_DEFAULT = { DRIVER: 10, RECEIVER: 15 }

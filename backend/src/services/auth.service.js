@@ -5,6 +5,7 @@ const ApiError = require('../utils/ApiError');
 const crypto = require('crypto');
 const { USER_ROLES, ACCOUNT_STATUS } = require('../config/constants');
 const driverService = require('./driver.service');
+const notificationEvents = require('./notificationEvents.service');
 const {
   ensureDonorForUser,
   ensureReceiverForUser,
@@ -96,6 +97,9 @@ class AuthService {
     } else if (userData.role === USER_ROLES.RECEIVER) {
       await ensureReceiverForUser(createdUser);
     }
+
+    // 4c. Every new account waits for an admin, so let them know
+    await notificationEvents.accountWaiting(createdUser);
 
     // 5. Generate Auth Token
     const token = tokenService.generateToken(createdUser);
