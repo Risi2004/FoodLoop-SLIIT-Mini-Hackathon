@@ -30,7 +30,7 @@
   margin: calc(-1 * clamp(20px, 3vw, 28px)) calc(-1 * clamp(20px, 3vw, 28px)) 20px;
   aspect-ratio: 16 / 10;
   object-fit: cover;
-  object-position: center 55%;
+  object-position: center 92%;
 }
 
 .donor-home__tips ul {

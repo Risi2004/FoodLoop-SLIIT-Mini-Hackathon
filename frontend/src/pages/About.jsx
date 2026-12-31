@@ -5,7 +5,7 @@ import SplitFeature from '../components/ui/SplitFeature'
 import HowItWorks from '../components/landing/HowItWorks'
 import envImg from '../assets/images/about-zero-waste.webp'
 import econImg from '../assets/images/about-bakery-unsold.webp'
-import socialImg from '../assets/images/receiver-kitchen.webp'
+import socialImg from '../assets/images/about-volunteer-meals.webp'
 import './About.css'
 
 export default function About() {
@@ -45,7 +45,8 @@ export default function About() {
         accent="who need it."
         text="Community kitchens, shelters and NGOs claim what they can use, so the food reaches the people they already serve."
         image={socialImg}
-        imageAlt="Smiling volunteers serving plates of food at a community kitchen"
+        imageAlt="A volunteer handing out packed meals at a community food event"
+        imagePosition="38% center"
       />
 
       <section className="ui-section about-cta">

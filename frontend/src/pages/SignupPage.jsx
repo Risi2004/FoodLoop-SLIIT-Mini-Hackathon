@@ -4,9 +4,9 @@ import { AlertCircle, Camera, Eye, EyeOff } from 'lucide-react'
 import AuthLayout from '../components/auth/AuthLayout'
 import FileUploadField from '../components/auth/FileUploadField'
 import authService from '../services/auth.service'
-import donorImg from '../assets/images/donor-packing-salads.webp'
-import receiverImg from '../assets/images/volunteer-produce-box.webp'
-import driverImg from '../assets/images/role-driver.webp'
+import donorImg from '../assets/images/donor-cafe-worker.webp'
+import receiverImg from '../assets/images/receiver-at-door.webp'
+import driverImg from '../assets/images/driver-courier.webp'
 import './SignupPage.css'
 
 const ROLES = {
@@ -15,8 +15,8 @@ const ROLES = {
     title: 'Create a donor account',
     intro: 'For restaurants, bakeries, hotels and anyone with food to give away.',
     image: donorImg,
-    imageAlt: 'A food worker in gloves packing fresh salads into takeaway containers',
-    imagePosition: '27% center',
+    imageAlt: 'A smiling café worker in an apron holding out a red insulated food bag',
+    imagePosition: '58% center',
     nameField: 'businessName',
     nameLabel: 'Business name',
     typeField: 'donorType',
@@ -32,8 +32,8 @@ const ROLES = {
     title: 'Create a receiver account',
     intro: 'For NGOs, community kitchens and other groups that feed people.',
     image: receiverImg,
-    imageAlt: 'A smiling volunteer carrying a box of fresh vegetables, fruit and eggs at a food drive',
-    imagePosition: '42% center',
+    imageAlt: 'A smiling woman at her door being handed paper bags of food',
+    imagePosition: '50% 45%',
     nameField: 'receiverName',
     nameLabel: 'Organisation name',
     typeField: 'receiverType',
@@ -49,8 +49,8 @@ const ROLES = {
     title: 'Volunteer as a driver',
     intro: 'Collect claimed food and deliver it, using the route map in the app.',
     image: driverImg,
-    imageAlt: 'A smiling driver in his van checking a parcel before a delivery',
-    imagePosition: '30% center',
+    imageAlt: 'A smiling courier in a red cap with a large delivery backpack',
+    imagePosition: '50% 30%',
     nameField: 'driverName',
     nameLabel: 'Full name',
     files: [

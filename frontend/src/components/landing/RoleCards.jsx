@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
-import donorImg from '../../assets/images/donor-packing-salads.webp'
-import receiverImg from '../../assets/images/volunteer-produce-box.webp'
-import driverImg from '../../assets/images/role-driver.webp'
+import donorImg from '../../assets/images/donor-cafe-worker.webp'
+import receiverImg from '../../assets/images/receiver-at-door.webp'
+import driverImg from '../../assets/images/driver-courier.webp'
 import './RoleCards.css'
 
 const ROLES = [
@@ -11,24 +11,24 @@ const ROLES = [
     title: 'Food donors',
     text: 'Restaurants, bakeries and hotels listing food they can’t sell.',
     image: donorImg,
-    alt: 'A food worker in gloves packing fresh salads into takeaway containers',
-    position: '27% center',
+    alt: 'A smiling café worker in an apron holding out a red insulated food bag',
+    position: '58% center',
   },
   {
     to: '/signup/receiver',
     title: 'Community receivers',
     text: 'NGOs and kitchens claiming food for the people they serve.',
     image: receiverImg,
-    alt: 'A smiling volunteer carrying a box of fresh vegetables, fruit and eggs at a food drive',
-    position: '38% center',
+    alt: 'A smiling woman at her door being handed paper bags of food',
+    position: '50% 45%',
   },
   {
     to: '/signup/driver',
     title: 'Volunteer drivers',
     text: 'Collecting claimed food and delivering it with a route map.',
     image: driverImg,
-    alt: 'A smiling driver in his van checking a parcel before a delivery',
-    position: '30% center',
+    alt: 'A smiling courier in a red cap with a large delivery backpack',
+    position: '50% 30%',
   },
 ]
 
