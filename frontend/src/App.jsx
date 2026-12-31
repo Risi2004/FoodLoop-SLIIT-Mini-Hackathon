@@ -61,6 +61,12 @@ function RoleOutlet({ allow = [] }) {
   return <Outlet />
 }
 
+/** Where the installed app opens: your own home if signed in, otherwise sign-in */
+function AppStart() {
+  if (!authService.isAuthenticated()) return <Navigate to="/login" replace />
+  return <Navigate to={authService.getDashboardPath((authService.getRole() || '').toUpperCase())} replace />
+}
+
 function App() {
   return (
     <AuthProvider>
@@ -69,6 +75,7 @@ function App() {
           <Suspense fallback={<PageLoading />}>
             <Routes>
               <Route path="/" element={<LandingPage />} />
+              <Route path="/app" element={<AppStart />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<Navigate to="/signup/donor" replace />} />
               <Route path="/signup" element={<Navigate to="/signup/donor" replace />} />

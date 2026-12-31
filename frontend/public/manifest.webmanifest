@@ -4,7 +4,7 @@
   "short_name": "FoodLoop",
   "description": "Surplus food from donors to community receivers, carried by volunteer drivers.",
   "lang": "en",
-  "start_url": "/",
+  "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
