@@ -7,6 +7,7 @@ import SmartLayout from './components/layout/SmartLayout'
 import RequireRole from './components/auth/RequireRole'
 import authService from './services/auth.service'
 import { PageLoading } from './components/layout/PageOutlet'
+import ScrollToTop from './components/layout/ScrollToTop'
 import './App.css'
 
 // Pages load on demand; the landing page ships in the main bundle.
@@ -71,6 +72,7 @@ function App() {
   return (
     <AuthProvider>
       <Router>
+        <ScrollToTop />
         <div className="app-root">
           <Suspense fallback={<PageLoading />}>
             <Routes>
