@@ -4,6 +4,7 @@ import { AlertCircle, BellOff, X } from 'lucide-react'
 import AppHead from '../components/ui/AppHead'
 import EmptyState from '../components/ui/EmptyState'
 import NotificationSettings from '../components/notifications/NotificationSettings'
+import InstallAppCard from '../components/pwa/InstallApp'
 import authService from '../services/auth.service'
 import { dismissNotifications, getNotifications, markNotificationsRead } from '../api/notifications'
 import { timeAgo } from '../utils/notifications'
@@ -73,6 +74,7 @@ export default function Notifications() {
           }
         />
 
+        <InstallAppCard />
         <NotificationSettings role={role} />
 
         {loading && (

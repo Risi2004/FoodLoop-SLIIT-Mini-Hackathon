@@ -1,7 +1,46 @@
-/* FoodLoop service worker: shows push alerts and opens the right page on tap. */
+/*
+ * FoodLoop service worker: shows push alerts, opens the right page on tap,
+ * and shows a friendly page when a screen is opened without a connection.
+ *
+ * Only the offline page and its icon are cached. Food, claims and deliveries
+ * always come live from the server, so nobody acts on stale data.
+ */
 
-self.addEventListener('install', () => self.skipWaiting())
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
+const CACHE = 'foodloop-offline-v1'
+const OFFLINE_URL = '/offline.html'
+const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png']
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(PRECACHE))
+      .then(() => self.skipWaiting())
+  )
+})
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      const names = await caches.keys()
+      await Promise.all(names.filter((name) => name !== CACHE).map((name) => caches.delete(name)))
+      await self.clients.claim()
+    })()
+  )
+})
+
+// Page loads go to the network as usual; only when that fails is the offline page shown
+self.addEventListener('fetch', (event) => {
+  const { request } = event
+  if (request.mode === 'navigate') {
+    event.respondWith(fetch(request).catch(() => caches.match(OFFLINE_URL)))
+    return
+  }
+  // The offline page's own icon, when there is no connection to fetch it
+  if (new URL(request.url).pathname === '/icons/icon-192.png') {
+    event.respondWith(fetch(request).catch(() => caches.match(request)))
+  }
+})
 
 self.addEventListener('push', (event) => {
   let data = {}
@@ -13,7 +52,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || 'FoodLoop', {
       body: data.body || '',
-      icon: '/favicon.svg',
+      icon: '/icons/icon-192.png',
       badge: '/favicon.svg',
       tag: data.tag, // a newer alert about the same thing replaces the old one
       data: { link: data.link || '/' },

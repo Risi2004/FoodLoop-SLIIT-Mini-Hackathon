@@ -224,6 +224,15 @@
   height: 42px;
 }
 
+/* Install sits with the links; only Log out gets the divider */
+.app-header__menu button.app-header__menu-install {
+  margin-top: 0;
+  border-top: 0;
+  border-radius: 8px;
+  padding-top: 0;
+  height: 38px;
+}
+
 .app-header__toggle {
   display: none;
   width: 40px;
@@ -261,6 +270,19 @@
 }
 
 .app-header__drawer-link.is-active {
+  color: var(--ui-green);
+}
+
+.app-header__drawer-install {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  font-family: var(--ui-font);
+  text-align: left;
+}
+
+.app-header__drawer-install svg {
   color: var(--ui-green);
 }
 

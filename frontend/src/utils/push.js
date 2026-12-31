@@ -1,4 +1,5 @@
 import { deletePushSubscription, getPushKey, savePushSubscription } from '../api/notifications'
+import { isAppleMobile, isInstalled } from './install'
 
 /*
  * Phone and computer alerts through the browser's push service. They arrive
@@ -13,16 +14,6 @@ export function pushSupported() {
     'PushManager' in window &&
     'Notification' in window
   )
-}
-
-/** Running as a Home Screen app rather than in a browser tab. */
-function installed() {
-  return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true
-}
-
-function isAppleMobile() {
-  const ua = navigator.userAgent || ''
-  return /iPhone|iPad|iPod/.test(ua) || (ua.includes('Mac') && navigator.maxTouchPoints > 1)
 }
 
 /** The VAPID key arrives as base64url; the browser wants raw bytes. */
@@ -42,7 +33,7 @@ async function registration() {
  *   'unsupported' | 'needs-install' (iPhone/iPad outside the Home Screen)
  */
 export async function pushState() {
-  if (!pushSupported()) return isAppleMobile() && !installed() ? 'needs-install' : 'unsupported'
+  if (!pushSupported()) return isAppleMobile() && !isInstalled() ? 'needs-install' : 'unsupported'
   if (Notification.permission === 'denied') return 'blocked'
   const reg = await navigator.serviceWorker.getRegistration('/')
   const sub = reg ? await reg.pushManager.getSubscription() : null
