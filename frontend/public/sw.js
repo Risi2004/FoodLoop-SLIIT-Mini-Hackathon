@@ -13,7 +13,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || 'FoodLoop', {
       body: data.body || '',
-      icon: '/favicon.svg',
+      icon: '/icons/icon-192.png',
       badge: '/favicon.svg',
       tag: data.tag, // a newer alert about the same thing replaces the old one
       data: { link: data.link || '/' },
