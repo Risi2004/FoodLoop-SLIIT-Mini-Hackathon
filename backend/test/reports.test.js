@@ -97,6 +97,15 @@ test.describe('Problem reports', { skip }, () => {
     assert.equal(res.status, 201, 'the driver can report the donor');
   });
 
+  test('admins are told once about each report, and nobody else is', async () => {
+    const told = await Notification.find({ kind: 'reports' }).sort({ createdAt: 1 }).lean();
+    assert.equal(told.length, 2, 'the refused repeat sends nothing');
+    assert.ok(told.every((n) => String(n.userId) === String(ids.admin)));
+    assert.equal(told[0].title, 'Problem reported on Bread');
+    assert.equal(told[0].body, 'The receiver reported the driver: Much later than agreed.');
+    assert.equal(told[0].link, '/admin/reports');
+  });
+
   test('reports are refused for strangers, yourself, missing people and bad reasons', async () => {
     assert.equal((await report('stranger', { about: 'driver', reason: 'late' })).status, 403);
     assert.equal((await report('receiver', { about: 'receiver', reason: 'late' })).status, 400);
