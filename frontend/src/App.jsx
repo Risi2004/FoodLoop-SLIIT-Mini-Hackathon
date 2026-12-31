@@ -7,6 +7,7 @@ import SmartLayout from './components/layout/SmartLayout'
 import RequireRole from './components/auth/RequireRole'
 import authService from './services/auth.service'
 import { PageLoading } from './components/layout/PageOutlet'
+import ScrollToTop from './components/layout/ScrollToTop'
 import './App.css'
 
 // Pages load on demand; the landing page ships in the main bundle.
@@ -15,6 +16,7 @@ const SignupPage = lazy(() => import('./pages/SignupPage'))
 
 const Home = lazy(() => import('./pages/Home'))
 const About = lazy(() => import('./pages/About'))
+const Demo = lazy(() => import('./pages/Demo'))
 const Contact = lazy(() => import('./pages/Contact'))
 const Delivery = lazy(() => import('./pages/Delivery'))
 const MyPickups = lazy(() => import('./pages/MyPickups'))
@@ -71,6 +73,7 @@ function App() {
   return (
     <AuthProvider>
       <Router>
+        <ScrollToTop />
         <div className="app-root">
           <Suspense fallback={<PageLoading />}>
             <Routes>
@@ -83,6 +86,7 @@ function App() {
 
               <Route element={<SmartLayout />}>
                 <Route path="/about" element={<About />} />
+                <Route path="/demo" element={<Demo />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/privacy" element={<PrivacyPolicy />} />
                 <Route path="/terms" element={<TermsConditions />} />

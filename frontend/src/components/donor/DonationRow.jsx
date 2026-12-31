@@ -4,7 +4,7 @@ import './DonationRow.css'
 
 /**
  * One donation as a row: name, status, how much is left and when it expires.
- * With `onWithdraw`, open donations get a Withdraw button.
+ * With `onWithdraw`, donations that still have food to call off get a Withdraw button.
  */
 export default function DonationRow({ donation, now, compact = false, onWithdraw, busy = false }) {
   const status = donationStatus(donation, now)
@@ -44,7 +44,7 @@ export default function DonationRow({ donation, now, compact = false, onWithdraw
         >
           <span style={{ width: `${share * 100}%` }} />
         </div>
-        {onWithdraw && ['active', 'fulfilled'].includes(status.key) && (
+        {onWithdraw && donation.canWithdraw && (
           <button
             type="button"
             className="ui-btn ui-btn--ghost ui-btn--sm donation-row__withdraw"
