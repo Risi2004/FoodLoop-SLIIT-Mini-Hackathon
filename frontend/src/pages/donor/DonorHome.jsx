@@ -6,7 +6,7 @@ import DonationRow from '../../components/donor/DonationRow'
 import useMyDonations from '../../hooks/useMyDonations'
 import { useAuth } from '../../context/AuthContext'
 import { donationStatus } from '../../utils/donations'
-import tipsImg from '../../assets/images/food-box-packing.webp'
+import tipsImg from '../../assets/images/donor-boxing-pastries.webp'
 import './DonorHome.css'
 
 const TIPS = [
@@ -109,7 +109,7 @@ export default function DonorHome() {
           <aside className="app-panel donor-home__tips">
             <img
               src={tipsImg}
-              alt="Hands packing broccoli, peppers, bread and tins into a food donation box"
+              alt="Hands tying up a box of fresh pastries"
               className="donor-home__tips-image"
             />
             <h2 className="app-panel__title">Before you post</h2>

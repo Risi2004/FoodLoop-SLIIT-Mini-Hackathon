@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AlertCircle, Eye, EyeOff } from 'lucide-react'
 import AuthLayout from '../components/auth/AuthLayout'
 import authService from '../services/auth.service'
-import loginImg from '../assets/images/volunteer-produce-box.webp'
+import loginImg from '../assets/images/login-baker.webp'
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -33,8 +33,8 @@ export default function LoginPage() {
   return (
     <AuthLayout
       image={loginImg}
-      imageAlt="A smiling volunteer carrying a box of fresh vegetables, fruit and eggs at a food drive"
-      imagePosition="42% center"
+      imageAlt="A smiling baker holding out a tray of fresh bread in a bakery kitchen"
+      imagePosition="78% center"
     >
       <h1 className="auth-title">Log in</h1>
       <p className="ui-body auth-sub">Welcome back. Log in to see your listings, claims or pickups.</p>

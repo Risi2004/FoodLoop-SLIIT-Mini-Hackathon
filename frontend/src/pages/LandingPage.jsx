@@ -7,8 +7,8 @@ import Values from '../components/landing/Values'
 import ContactSection from '../components/landing/ContactSection'
 import Footer from '../components/layout/Footer'
 import ChatBotWidget from '../components/common/ChatBotWidget'
-import aboutImg from '../assets/images/landing-food-bags.webp'
-import handoverImg from '../assets/images/landing-doorstep.webp'
+import aboutImg from '../assets/images/landing-croissants.webp'
+import handoverImg from '../assets/images/landing-courier-packing.webp'
 import './LandingPage.css'
 
 export default function LandingPage() {
@@ -27,7 +27,7 @@ export default function LandingPage() {
           text="A donor lists what’s left over with its quantity, expiry and pickup address. A receiver claims what it can use, and a volunteer driver collects it and drops it off. Each step is recorded, and every delivery ends with a receipt."
           cta={{ to: '/about', label: 'About FoodLoop' }}
           image={aboutImg}
-          imageAlt="Paper bags packed with fresh fruit and vegetables, ready to go out"
+          imageAlt="Croissants on a bakery counter with a sign for half price after 18:00"
         />
 
         <RoleCards />
@@ -40,8 +40,8 @@ export default function LandingPage() {
           text="Every listing has a real pickup address, and every claim becomes a delivery straight to the organisation that asked for it."
           cta={{ to: '/signup/donor', label: 'Get started' }}
           image={handoverImg}
-          imageAlt="Meals in takeaway containers being handed over from a delivery bag at a door"
-          imagePosition="45% center"
+          imageAlt="A cook packing takeaway food into a courier’s delivery bag"
+          imagePosition="14% center"
         />
 
         <Values />

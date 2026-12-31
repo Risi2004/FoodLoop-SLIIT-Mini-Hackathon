@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowRight, Mail, MapPin } from 'lucide-react'
-import teamImg from '../../assets/images/contact-volunteers.webp'
+import teamImg from '../../assets/images/contact-cafe-owners.webp'
 import './ContactSection.css'
 
 const CONTACT_EMAIL = 'foodloop@gmail.com'
@@ -54,7 +54,7 @@ export default function ContactSection({ asPage = false }) {
           {asPage && (
             <img
               src={teamImg}
-              alt="A circle of smiling volunteers joining hands, seen from below against the sky"
+              alt="Two smiling café owners in aprons standing in their café"
               className="contact__photo"
               loading="lazy"
             />
