@@ -138,7 +138,7 @@ export default function HandoverList({ refreshKey = 0 }) {
                 <SelfCollectRow claim={claim} onDone={handleCollected} />
               ) : (
                 <HandoverCode code={claim.handoverCode}>
-                  Give the food only to a driver who tells you this code.
+                  Read this to the driver when you hand over the food. They enter it to confirm the pickup.
                 </HandoverCode>
               )}
             </li>
