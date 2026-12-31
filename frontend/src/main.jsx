@@ -11,3 +11,10 @@ root.render(
     <App />
   </React.StrictMode>
 );
+
+// Registered up front so an installed FoodLoop shows its offline page with no connection
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {})
+  })
+}
