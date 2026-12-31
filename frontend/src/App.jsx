@@ -95,6 +95,7 @@ function App() {
                   <Route path="/admin" element={<AdminDashboard />} />
                   <Route path="/admin/users" element={<UserManagement />} />
                   <Route path="/admin/reports" element={<AdminReports />} />
+                  <Route path="/admin/notifications" element={<Notifications />} />
                 </Route>
               </Route>
 
