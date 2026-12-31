@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext'
 import { getRoleConfig } from '../../config/navConfig'
 import { displayNameOf, initialsOf } from '../../utils/profile'
 import useUnreadCount from '../../hooks/useUnreadCount'
+import { InstallMenuItem } from '../pwa/InstallApp'
 import './Header.css'
 
 /** Top bar for signed-in pages: role navigation and an account menu. */
@@ -115,6 +116,7 @@ export default function Header({ role = 'DRIVER' }) {
                     {label}
                   </Link>
                 ))}
+                <InstallMenuItem className="app-header__menu-install" onDone={() => setMenuOpen(false)} />
                 <button type="button" role="menuitem" onClick={handleLogout}>
                   <LogOut size={16} strokeWidth={1.7} />
                   Log out
@@ -153,6 +155,7 @@ export default function Header({ role = 'DRIVER' }) {
                 {label}
               </NavLink>
             ))}
+            <InstallMenuItem className="app-header__drawer-link app-header__drawer-install" onDone={() => setDrawerOpen(false)} />
             <button type="button" className="ui-btn ui-btn--outline ui-btn--block" onClick={handleLogout}>
               Log out
             </button>
